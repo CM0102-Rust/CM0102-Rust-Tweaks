@@ -144,6 +144,25 @@ Measured (two hidden one-season careers, leagues ENG BRA ITA, with and without `
 
 In 1.9 both are in the configurator, and the package's `tweaks.cfg` comes with `loan_list = spare` and `loan_level = 0.75`; without the line, the former behaviour stays.
 
+### 5.2 Why listed players hardly leave (11/30, 1.11)
+
+Forum report of 11/30: clubs put half their squad on the loan list and almost nobody goes, even with every loan key at its maximum. Measured in hidden one-season careers (ENG ITA ESP), with a study funnel on the loan slots of the target choice (0x83f3a0; `estudo_funil.tsv`, `emp_` lines):
+
+1. **The first block is our owner's rule.** For the 20 biggest clubs' players, the owner's predictions refuse on level (`loan_level`) and Training (`loan_training_margin`) 88% of the time. With both relaxed (0 and 15), the accepted predictions rise from 655 to 6,499, but the real requests stay at about 22 a season.
+2. **The second block is the player's own willingness** (0x846920). Of the big clubs' players who reach the willingness, 99% fall below 1 (94% of the others). The reason in almost all of them is bit 0x800000: the compared-reputation factor falls below 0.6, because the asking club is worth much less than the owner. The original has a softer path for a listed player (half the difference), but only under several conditions, and more than half of these players were listed and still refused. Lowering the willingness gate (3.15) changes nothing.
+3. **The list** (a snapshot at the end of the season, AI clubs only): about 5,300 listed, 27% of the players; 72% youngsters. The 30,000 list markings a season in the `tick` line are re-markings: the game clears the mark and our list sets it again (5,277 distinct people).
+
+`loan_listed_willing = 1` (off by default): a player his own club listed accepts going to a club that passes the level (`loan_level`, youngsters too) and, a youngster not going home, the Training margin. His willingness rises to 3.5, the original's AI request threshold; the original's zero (a future transfer, retirement, the vetoes) stays. Measured over a season:
+
+| | Without the rule | With the rule |
+|---|---|---|
+| package `tweaks.cfg`: distinct loans | 528 | 3,747 (2.7 per AI club) |
+| package: out of the 20 biggest | 51 | 50 |
+| `loan_level = 0`, margin 15: distinct loans | 648 | 2,310 |
+| same: out of the 20 biggest | 58 | 96 |
+
+With the package, the big clubs stay held by our owner's rule (level and Training), and their lowest destination was the English 4th tier, as it already was without the rule; with the level at 0, steep drops showed up (Barcelona → Teramo, reputation 1,500).
+
 ## 6. What didn't go in, and what isn't known yet
 
 - **The blocked starter is rare** (6 cases in two seasons): a bigger club hardly ever asks for a starter on loan. To make it happen more, the way is transfers (the next study) or bigger values in the keys.

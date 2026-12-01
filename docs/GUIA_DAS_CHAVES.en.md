@@ -102,6 +102,12 @@ Chance (%) that a youngster ignores the CA cap of his age: a few are born ready,
 
 Values: from 0 to 100. Default: `0.5`.
 
+### Regen's minimum CA at birth — `regen_ca_min`
+
+The lowest CA a regen can be born with. The game gives a younger regen a lower CA, so with lower ages they're born weak; the NickPatcher's regen CA patch changes the same routine as the ages, and with it on the ages stay with that patch. With this key, the game's CA still holds when it's higher, the PA is at least the new CA and the reputations follow the new CA, as the game does. It applies to the intake's regens too. 0 = the game's own CA (the default).
+
+Values: from 0 to 200 (whole number). Default: `0`.
+
 ### Contest max age — `contest_max_age`
 
 Up to what age a youngster goes to the clubs' contest in the original game (older ones start without a club). No effect with "Clubless only without room", which sends everyone.
@@ -524,6 +530,12 @@ The length of the contract of a player made permanent, in months, from the day h
 
 Values: from 1 to 60 (whole number). Default: `12`.
 
+### Made permanent per week (0 = no limit) — `grey_signing_per_week`
+
+How many grey players you can make permanent per game week. Once the limit is reached, the Make permanent item disappears from the profiles until a week has passed. 0 = no limit (the default). One or two a week keep Make permanent as a reinforcement, not a whole squad at once.
+
+Values: from 0 to 50 (whole number). Default: `0`.
+
 ### Wage of the player made permanent (% of the squad's median) — `grey_signing_wage`
 
 The wage of a player made permanent, in % of your squad's median wage (regens left out). 100 = what the middle player in your squad earns. The game's default for a regen was far too high at a small club: at Friburguense, 250 against the squad's 100.
@@ -647,6 +659,12 @@ Values: `any` (Whoever the owner would lend), `spare` (Only players the club can
 An adult player (above the youngster age) only goes on loan to a club with reputation of at least this × his home reputation: a top-flight player doesn't go to the 5th tier. A youngster follows the Training margin. 0 = no limit. Measured over a season with 0.75: adults loaned to a club much smaller than them fall from 549 to 60.
 
 Values: from 0 to 2. Default: `0`.
+
+### A listed player accepts going — `loan_listed_willing`
+
+A player his own club put on the loan list accepts going to a club that passes the destination level (youngsters too) and, a youngster not going home, the Training margin. In the original his willingness falls below 1 when the asking club is much smaller than his own, and almost no listed player went. Measured over a season (England, Italy, Spain, the package's tweaks.cfg): about 2.7 loans per AI club, against 0.4. With the level at 0, big clubs' players can drop several divisions.
+
+Values: `1` on, `0` off. Default: `0`.
 
 ### Fame in your scouts' judgement (%) — `scout_reputation`
 

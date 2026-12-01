@@ -144,6 +144,25 @@ Medido (duas carreiras escondidas de uma temporada, ligas ENG BRA ITA, com e sem
 
 Na 1.9 as duas entram no configurador, e o `tweaks.cfg` do pacote vem com `loan_list = spare` e `loan_level = 0.75`; sem a linha, vale o comportamento anterior.
 
+### 5.2 Por que os listados quase não saem (30/11, a 1.11)
+
+Relato do fórum de 30/11: os clubes põem meio elenco na lista e quase ninguém é emprestado, mesmo com todas as chaves de empréstimo no máximo. Medido em carreiras escondidas de uma temporada (ENG ITA ESP), com um funil de estudo nas vagas de empréstimo da escolha do alvo (0x83f3a0; `estudo_funil.tsv`, linhas `emp_`):
+
+1. **A primeira trava é a nossa regra do dono.** Para os jogadores dos 20 maiores clubes, as previsões do dono recusam por nível (`loan_level`) e treino (`loan_training_margin`) 88% das vezes. Com as duas afrouxadas (0 e 15), as previsões aceitas sobem de 655 para 6.499, mas os pedidos de verdade continuam em cerca de 22 por temporada.
+2. **A segunda trava é a vontade do próprio jogador** (0x846920). Dos jogadores dos grandes que chegam ao cálculo da vontade, 99% ficam abaixo de 1 (94% dos outros). O motivo que aparece em quase todos é o bit 0x800000: o fator da reputação comparada fica abaixo de 0,6, porque o clube que pede vale muito menos que o dono. O original tem um caminho mais brando para o listado (a diferença pela metade), mas só sob várias condições, e mais da metade desses jogadores estava listada e recusou mesmo assim. Baixar a porta da vontade (3,15) não muda nada.
+3. **A lista** (foto no fim da temporada, só clubes da IA): uns 5.300 listados, 27% dos jogadores; 72% jovens. As 30 mil marcações por temporada do `tick` são remarcações: o jogo limpa a marca e a nossa lista a põe de novo (5.277 pessoas distintas).
+
+`loan_listed_willing = 1` (desligada por padrão): o jogador que o próprio clube listou aceita ir para um clube que passe pelo nível (`loan_level`, o jovem também) e, o jovem que não volta para casa, pela margem de treino. A vontade dele sobe até 3,5, o limiar do pedido da IA no original; o zero do original (transferência futura, aposentadoria, os vetos) continua. Medido numa temporada:
+
+| | Sem a regra | Com a regra |
+|---|---|---|
+| `tweaks.cfg` do pacote: empréstimos distintos | 528 | 3.747 (2,7 por clube da IA) |
+| pacote: saídos dos 20 maiores | 51 | 50 |
+| `loan_level = 0`, margem 15: empréstimos distintos | 648 | 2.310 |
+| idem: saídos dos 20 maiores | 58 | 96 |
+
+Com o pacote, os grandes continuam presos pela nossa regra do dono (nível e treino), e o destino mais baixo deles foi a 4ª divisão inglesa, como já era sem a regra; com o nível em 0, apareceram descidas fortes (Barcelona → Teramo, reputação 1.500).
+
 ## 6. O que não entrou, e o que ainda não se sabe
 
 - **O titular barrado é raro** (6 casos em duas temporadas): o clube maior quase nunca pede um titular emprestado. Para que ele aconteça mais, o caminho são as transferências (o próximo estudo) ou valores maiores nas chaves.

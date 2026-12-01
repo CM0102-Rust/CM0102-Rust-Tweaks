@@ -105,6 +105,9 @@ struct M {
     lista_sobra: bool,
     /// loan_level (A): o adulto só vai para um clube com reputação ≥ isso × a reputação em casa dele (0 = sem a regra).
     emp_nivel: f64,
+    /// loan_listed_willing: o listado para empréstimo pelo próprio clube aceita ir para o destino que passa pelo nível
+    /// (`loan_level`, também o jovem) e, o jovem que não volta para casa, pela margem de treino (`vontade_emprestimo`).
+    emp_listado: bool,
 }
 
 static mut C: M = M { jovem_aceita: false, jovem_lista: false, jovem_idade: 21, jovem_gap: 30, jovem_rep: 0.75, destaque: 1.0,
@@ -112,7 +115,11 @@ static mut C: M = M { jovem_aceita: false, jovem_lista: false, jovem_idade: 21, 
     emp_regra: false, lista_emp: false, idade_rodagem: 21, vaga_jovem: 2, vaga_outros: 2, treino_folga: 3, cobertura_min: 2,
     cobertura_reserva: 1, cobertura_ratio: 0.9, vontade_pedido: 3.5, pedido_div: 2, fator_casa: 1.0, fator_minutos: 1.0,
     insatisfacao: 0, insat_dif: 1000, sem_teto_nacao: false, procura_jovem: 1.0, elenco_min: 0, dest_rep: 0.0, dest_procura: 1.0, dest_jogos: 8, dest_min: 1.0, porta: 3.15, cont_dev: 0.2, cont_europa: 0.4, lista_verba: 0.0, lista_teto: 0.0, estr_usa: 0, estr_bra: 0,
-    estr_jogo: false, estr_custo: 0.25, estr_banco: 0.25, estr_folga: 1, estr_emp: false, lista_sobra: false, emp_nivel: 0.0 };
+    estr_jogo: false, estr_custo: 0.25, estr_banco: 0.25, estr_folga: 1, estr_emp: false, lista_sobra: false, emp_nivel: 0.0, emp_listado: false };
+/// A vontade dada ao listado que passa (`loan_listed_willing`): a do pedido da IA no original (0x8427f0), acima da porta
+/// da escolha do alvo (3,15) e da recusa "não tem intenção de ir" (< 1).
+const VONTADE_LISTADO: f64 = 3.5;
+static LISTADO_ACEITA: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 static PROCURADOS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 static DESTACADOS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 static BONUS_REP: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
@@ -236,6 +243,10 @@ unsafe fn emprestavel(dono: usize, p: usize, k: usize, casa: bool) -> bool {
     precisa == 0 || cobertura(dono, p) >= precisa
 }
 
+/// As decisões da regra A quando o dono é um clube grande: não emprestável (estatuto, piso, cobertura), sem lugar no
+/// destino, treino, nível, aceita.
+static GRANDE_MOTIVO: [core::sync::atomic::AtomicU32; 5] = [const { core::sync::atomic::AtomicU32::new(0) }; 5];
+
 /// A regra A inteira, para o empréstimo de `p` de `dono` (IA) para `destino`: Some(0) aceita, Some(2) recusa, None = não se aplica.
 unsafe fn regra_a(dono: usize, p: usize, destino: usize) -> Option<u8> {
     let k = contrato(p, dono);
@@ -245,19 +256,27 @@ unsafe fn regra_a(dono: usize, p: usize, destino: usize) -> Option<u8> {
     }
     let casa = volta_para_casa(p, dono, destino);
     let jovem = (b(p + 0x18) as i32) <= C.idade_rodagem;
+    // estudo (25/11): o motivo de cada recusa quando o dono é um clube grande (reputação 9000+)
+    let grande = w(dono + 0x80) >= 9000;
+    let conta = |i: usize| if grande { GRANDE_MOTIVO[i].fetch_add(1, core::sync::atomic::Ordering::Relaxed); };
     if !emprestavel(dono, p, k, casa) {
+        conta(0);
         return Some(2);
     }
     if posto(destino, p) > if jovem { C.vaga_jovem } else { C.vaga_outros } {
+        conta(1);
         return Some(2);
     }
     if jovem && !casa && (b(destino + 0x7f) as i32) < b(dono + 0x7f) as i32 - C.treino_folga {
+        conta(2);
         return Some(2);
     }
     // loan_level: o adulto não desce para um clube muito menor que ele (a reputação do clube contra a dele em casa)
     if !jovem && C.emp_nivel > 0.0 && (w(destino + 0x80) as f64) < C.emp_nivel * w(d(p + 0x61) + 0xb) as f64 {
+        conta(3);
         return Some(2);
     }
+    conta(4);
     Some(0)
 }
 
@@ -667,6 +686,52 @@ pub(crate) unsafe fn prever(vendedor: usize, jogador: usize, comprador: usize, e
     r
 }
 
+/// Estudo (30/11): as pessoas que a nossa lista (loan_list) já listou, sem repetição.
+static LISTADOS_DISTINTOS: std::sync::Mutex<Option<std::collections::HashSet<usize>>> = std::sync::Mutex::new(None);
+
+/// Estudo (30/11): a foto da lista de empréstimo agora, nos clubes da IA: listados (bit 2 de contrato+0x4e) por faixa de
+/// reputação do clube (< 2500, < 5000, < 7500, 7500+), jovens (até loan_youth_age) e adultos, o posto no elenco pelo CA
+/// (1-20, 21-30, 31+), o tamanho do elenco e o estatuto.
+unsafe fn foto_da_lista() -> String {
+    let (base, total) = (d(0xae23b4), (d(0xae235c) as i32 - 2 * d(0xae2350) as i32).max(0) as usize);
+    let mut s = String::new();
+    let mut por: [[u64; 8]; 4] = [[0; 8]; 4]; // [faixa][clubes, elenco, listados, jovens, adultos, posto 1-20, 21-30, 31+]
+    let mut estatuto = [0u64; 16];
+    for i in 0..total {
+        let c = base + 0x245 * i;
+        if humano(c) {
+            continue;
+        }
+        let r = w(c + 0x80) as i32;
+        let f = if r < 2500 { 0 } else if r < 5000 { 1 } else if r < 7500 { 2 } else { 3 };
+        let elenco: Vec<usize> = (0..50).map(|j| d(c + 0xd7 + 4 * j))
+            .filter(|&q| crate::elenco::pessoa_valida(q) && d(q + 0x39) == c && d(q + 0x61) != 0).collect();
+        if elenco.is_empty() {
+            continue;
+        }
+        por[f][0] += 1;
+        por[f][1] += elenco.len() as u64;
+        for &p in &elenco {
+            let k = contrato(p, c);
+            if k == 0 || *((k + 0x4e) as *const u8) & 2 == 0 {
+                continue;
+            }
+            por[f][2] += 1;
+            por[f][if (b(p + 0x18) as i32) <= C.idade_rodagem { 3 } else { 4 }] += 1;
+            let ca = w(d(p + 0x61) + 5) as i32;
+            let acima = elenco.iter().filter(|&&q| q != p && w(d(q + 0x61) + 5) as i32 > ca).count();
+            por[f][if acima < 20 { 5 } else if acima < 30 { 6 } else { 7 }] += 1;
+            estatuto[(*((k + 0x4f) as *const u8) >> 4) as usize] += 1;
+        }
+    }
+    for (f, x) in por.iter().enumerate() {
+        s += &format!("total\tlista_faixa{} clubes elenco listados jovens adultos posto20 posto30 posto31+\t{}\t{}\t{}\t{} {} {} {} {}\n", f, x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7]);
+    }
+    s += &format!("total\tlista_estatuto\t{:?}\t0\t0\t0\n", estatuto);
+    s += &format!("total\tlista_distintos\t{}\t0\t0\t0\n", LISTADOS_DISTINTOS.lock().unwrap().as_ref().map_or(0, |h| h.len()));
+    s
+}
+
 /// { 0x83cb40 } `assess_club_squad(this, entrada, clube, daily, reset)`, thiscall, ret 0x10, embrulhada na chamada de 0x83a763.
 unsafe extern "thiscall" fn avaliar(t: usize, entrada: usize, clube: usize, diario: u32, reset: u32) {
     let original: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) = core::mem::transmute(0x83cb40usize);
@@ -689,6 +754,9 @@ unsafe extern "thiscall" fn avaliar(t: usize, entrada: usize, clube: usize, diar
         if lista {
             *((k + 0x4e) as *mut u8) |= 2;
             LISTADOS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+            if crate::estudo::ligado() {
+                LISTADOS_DISTINTOS.lock().unwrap().get_or_insert_with(Default::default).insert(d(p));
+            }
         }
     }
     if C.estr_jogo {
@@ -711,6 +779,10 @@ unsafe extern "thiscall" fn vontade(t: usize, pessoa: usize, clube: usize, salar
         if C.fator_minutos != 1.0 && posto(clube, pessoa) <= 2 {
             v *= C.fator_minutos;
         }
+        if C.emp_listado && v < VONTADE_LISTADO && listado_aceita(pessoa, atual, clube) {
+            LISTADO_ACEITA.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+            v = VONTADE_LISTADO;
+        }
         return v;
     }
     if C.destaque == 1.0 {
@@ -725,6 +797,24 @@ unsafe extern "thiscall" fn vontade(t: usize, pessoa: usize, clube: usize, salar
         return v;
     }
     v * C.destaque
+}
+
+/// `loan_listed_willing`: o jogador listado para empréstimo (0x544590) pelo clube dele, para outro clube com reputação ≥
+/// `loan_level` × a reputação dele em casa (o jovem também) e, o jovem que não volta para casa, com o treino ≥ o do dono
+/// − `loan_training_margin`. O zero do original (transferência futura, aposentadoria, vetos) fica: só chega aqui v > 0.
+unsafe fn listado_aceita(p: usize, dono: usize, clube: usize) -> bool {
+    if dono < 0x10000 || dono == clube {
+        return false;
+    }
+    let listado: unsafe extern "C" fn(usize, usize) -> u32 = core::mem::transmute(0x544590usize);
+    if listado(p, 0) == 0 {
+        return false;
+    }
+    if (w(clube + 0x80) as f64) < C.emp_nivel * w(d(p + 0x61) + 0xb) as f64 {
+        return false;
+    }
+    let jovem = (b(p + 0x18) as i32) <= C.idade_rodagem;
+    !jovem || volta_para_casa(p, dono, clube) || (b(clube + 0x7f) as i32) >= b(dono + 0x7f) as i32 - C.treino_folga
 }
 
 /// { 0x4d1600 } `calc_asking_price(this, jogador, vendedor, comprador, &motivos, ajuste, piso)`, thiscall, ret 0x18, i32.
@@ -766,9 +856,9 @@ pub(crate) fn ligado() -> bool {
 
 pub(crate) fn contadores() -> String {
     use core::sync::atomic::Ordering::Relaxed;
-    format!("loan_listed {} loan_accepted {} loan_real_yes {} loan_real_no {} unhappy {} young_sought {} standout_sought {} standout_rep {} loan_end_noclub {}", LISTADOS.swap(0, Relaxed), ACEITOS.swap(0, Relaxed),
+    format!("big_owner not_lendable {} no_place {} training {} level {} yes {} loan_listed {} loan_accepted {} loan_real_yes {} loan_real_no {} unhappy {} young_sought {} standout_sought {} standout_rep {} loan_end_noclub {} listed_willing {}",GRANDE_MOTIVO[0].swap(0, Relaxed), GRANDE_MOTIVO[1].swap(0, Relaxed), GRANDE_MOTIVO[2].swap(0, Relaxed), GRANDE_MOTIVO[3].swap(0, Relaxed), GRANDE_MOTIVO[4].swap(0, Relaxed), LISTADOS.swap(0, Relaxed), ACEITOS.swap(0, Relaxed),
         EMP_ACEITOS.swap(0, Relaxed), EMP_RECUSADOS.swap(0, Relaxed), INSATISFEITOS.swap(0, Relaxed), PROCURADOS.swap(0, Relaxed),
-        DESTACADOS.swap(0, Relaxed), BONUS_REP.swap(0, Relaxed), SEM_CLUBE.swap(0, Relaxed))
+        DESTACADOS.swap(0, Relaxed), BONUS_REP.swap(0, Relaxed), SEM_CLUBE.swap(0, Relaxed), LISTADO_ACEITA.swap(0, Relaxed))
 }
 
 static SEM_CLUBE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
@@ -843,6 +933,7 @@ fn ler_cfg(original: M) -> M {
             "loan_unhappiness" => c.insatisfacao = num(c.insatisfacao as f64, 0.0, 200.0) as i32,
             "loan_list" => c.lista_sobra = v == "spare",
             "loan_level" => c.emp_nivel = num(c.emp_nivel, 0.0, 2.0),
+            "loan_listed_willing" => c.emp_listado = v == "1",
             "loan_unhappiness_gap" => c.insat_dif = num(c.insat_dif as f64, 0.0, 10000.0) as i32,
             _ => {}
         }
@@ -963,7 +1054,14 @@ pub(crate) unsafe fn instalar() {
             registro::linha("market study: 0x83a763 differs; young loan listing off");
         }
     }
-    if c.destaque != 1.0 || c.fator_casa != 1.0 || c.fator_minutos != 1.0 {
+    if c.emp_listado && !c.emp_regra {
+        C.emp_listado = false; // ponytail: sem as regras de empréstimo (loans = off), o jogo original inteiro
+    }
+    if C.emp_listado {
+        registro::linha(&format!("loans: listed players willing (a player his club lists for loan accepts a club of {}x his reputation or more; youngsters also within {} of the owner's Training, unless going home)",
+            c.emp_nivel, c.treino_folga));
+    }
+    if c.destaque != 1.0 || c.fator_casa != 1.0 || c.fator_minutos != 1.0 || C.emp_listado {
         match crate::origem::trampolim(0x846920, &[0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8], vontade as *const () as usize) {
             Some(t) => T_VONTADE = t,
             None => registro::linha("market study: 0x846920 differs; destaque off"),
@@ -1150,7 +1248,31 @@ unsafe extern "C" fn bb_teto() {
         f = sym bb_teto_r);
 }
 
+// estudo (30/11): o funil das vagas de empréstimo, [etapa][dono grande (9000+) / outro]; etapa 8 = entra no ramo do empréstimo (0x83fbb8)
+static EMP_FUNIL: [[core::sync::atomic::AtomicU32; 2]; 9] = [const { [const { core::sync::atomic::AtomicU32::new(0) }; 2] }; 9];
+// a vontade na etapa 2 das vagas de empréstimo, [grande / outro][< 1, < 2, < 2,75, < 3,15, >= 3,15]
+static EMP_VONTADE: [[core::sync::atomic::AtomicU32; 5]; 2] = [const { [const { core::sync::atomic::AtomicU32::new(0) }; 5] }; 2];
+// abaixo de 1: os bits de motivo da 0x846920, os sem bit e os exatamente zero
+static EMP_MOTIVOS: [[core::sync::atomic::AtomicU32; 32]; 2] = [const { [const { core::sync::atomic::AtomicU32::new(0) }; 32] }; 2];
+static EMP_SEM_MOTIVO: [core::sync::atomic::AtomicU32; 2] = [const { core::sync::atomic::AtomicU32::new(0) }; 2];
+static EMP_ZERO: [core::sync::atomic::AtomicU32; 2] = [const { core::sync::atomic::AtomicU32::new(0) }; 2];
+// os listados para empréstimo (0x544590) entre os de vontade < 1 e os de vontade >= 3,15
+static EMP_LISTADO_BAIXO: [core::sync::atomic::AtomicU32; 2] = [const { core::sync::atomic::AtomicU32::new(0) }; 2];
+static EMP_LISTADO_ALTO: [core::sync::atomic::AtomicU32; 2] = [const { core::sync::atomic::AtomicU32::new(0) }; 2];
+
+#[unsafe(naked)]
+unsafe extern "C" fn funil_p8() {
+    // no lugar de `mov eax, [esi + 0x39]; test eax, eax` (5 bytes) em 0x83fbb8
+    core::arch::naked_asm!("pushad", "push dword ptr [ebp + 0xc]", "push dword ptr [ebp + 8]", "push esi", "push 8", "call {f}", "add esp, 16",
+        "popad", "mov eax, dword ptr [esi + 0x39]", "test eax, eax", "ret", f = sym funil);
+}
+
 unsafe extern "C" fn funil(etapa: u32, p: usize, vaga: usize, clube: usize) {
+    if vaga >= 0x10000 && *((vaga + 0x24) as *const u8) & 1 != 0 && p >= 0x10000 && (etapa as usize) < 9 {
+        let dono = d(p + 0x39);
+        let g = if dono >= 0x10000 && w(dono + 0x80) >= 9000 { 0 } else { 1 };
+        EMP_FUNIL[etapa as usize][g].fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+    }
     if vaga != 1 && (vaga < 0x10000 || *((vaga + 0x24) as *const u8) & 1 != 0) {
         return; // vaga de empréstimo: fora
     }
@@ -1197,6 +1319,34 @@ unsafe extern "C" fn funil(etapa: u32, p: usize, vaga: usize, clube: usize) {
 
 unsafe extern "C" fn funil_vontade(p: usize, vaga: usize, clube: usize, v: f64) {
     funil(2, p, vaga, clube);
+    if vaga >= 0x10000 && *((vaga + 0x24) as *const u8) & 1 != 0 && p >= 0x10000 {
+        let dono = d(p + 0x39);
+        let g = if dono >= 0x10000 && w(dono + 0x80) >= 9000 { 0 } else { 1 };
+        let faixa = if v < 1.0 { 0 } else if v < 2.0 { 1 } else if v < 2.75 { 2 } else if v < 3.15 { 3 } else { 4 };
+        EMP_VONTADE[g][faixa].fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        if v < 1.0 {
+            for b in 0..32 {
+                if MOTIVOS & (1 << b) != 0 {
+                    EMP_MOTIVOS[g][b].fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+                }
+            }
+            if MOTIVOS == 0 {
+                EMP_SEM_MOTIVO[g].fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+            }
+            if v == 0.0 {
+                EMP_ZERO[g].fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+            }
+            let listado: unsafe extern "C" fn(usize, usize) -> u32 = core::mem::transmute(0x544590usize);
+            if listado(p, 0) != 0 {
+                EMP_LISTADO_BAIXO[g].fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+            }
+        } else if v >= 3.15 {
+            let listado: unsafe extern "C" fn(usize, usize) -> u32 = core::mem::transmute(0x544590usize);
+            if listado(p, 0) != 0 {
+                EMP_LISTADO_ALTO[g].fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+            }
+        }
+    }
     if vaga < 0x10000 || *((vaga + 0x24) as *const u8) & 1 != 0 {
         return;
     }
@@ -1307,6 +1457,9 @@ pub(crate) unsafe fn instalar_funil() {
     chamar(0x84093f, funil_p3 as *const () as usize);
     nops(0x840944, 6);
     chamar(0x840ad3, funil_p4 as *const () as usize);
+    if em(0x83fbb8, &[0x8b, 0x46, 0x39, 0x85, 0xc0]) {
+        chamar(0x83fbb8, funil_p8 as *const () as usize);
+    }
     if *(0x84a70e as *const u8) == 0xe8 && (0x84a713usize).wrapping_add(core::ptr::read_unaligned(0x84a70f as *const i32) as usize) == 0x8e5d60 {
         chamar(0x84a70e, funil_lance as *const () as usize);
         if core::slice::from_raw_parts(0x8e7549 as *const u8, 5) == [0x39, 0x46, 0x1b, 0x7e, 0x29] {
@@ -1398,6 +1551,26 @@ pub(crate) fn gravar_funil() {
     }
     s += &format!("total\tverba_cobre_nao_sim\t{}\t{}\t0\t0\n", VERBA_CORTES[0].load(core::sync::atomic::Ordering::Relaxed),
         VERBA_CORTES[1].load(core::sync::atomic::Ordering::Relaxed));
+    s += &unsafe { foto_da_lista() };
+    for (e, par) in EMP_FUNIL.iter().enumerate() {
+        s += &format!("total\temp_etapa{} grande_outro\t{}\t{}\t0\t0\n", e, par[0].load(core::sync::atomic::Ordering::Relaxed), par[1].load(core::sync::atomic::Ordering::Relaxed));
+    }
+    for f in 0..5 {
+        s += &format!("total\temp_vontade{} grande_outro\t{}\t{}\t0\t0\n", f, EMP_VONTADE[0][f].load(core::sync::atomic::Ordering::Relaxed), EMP_VONTADE[1][f].load(core::sync::atomic::Ordering::Relaxed));
+    }
+    {
+        use core::sync::atomic::Ordering::Relaxed;
+        s += &format!("total\temp_v1_zero_semmotivo grande\t{}\t{}\t0\t0\n", EMP_ZERO[0].load(Relaxed), EMP_SEM_MOTIVO[0].load(Relaxed));
+        s += &format!("total\temp_v1_zero_semmotivo outro\t{}\t{}\t0\t0\n", EMP_ZERO[1].load(Relaxed), EMP_SEM_MOTIVO[1].load(Relaxed));
+        s += &format!("total\temp_listados_baixo_alto grande\t{}\t{}\t0\t0\n", EMP_LISTADO_BAIXO[0].load(Relaxed), EMP_LISTADO_ALTO[0].load(Relaxed));
+        s += &format!("total\temp_listados_baixo_alto outro\t{}\t{}\t0\t0\n", EMP_LISTADO_BAIXO[1].load(Relaxed), EMP_LISTADO_ALTO[1].load(Relaxed));
+        for b in 0..32 {
+            let (a, o) = (EMP_MOTIVOS[0][b].load(Relaxed), EMP_MOTIVOS[1][b].load(Relaxed));
+            if a + o > 0 {
+                s += &format!("total\temp_motivo_bit{:#x} grande_outro\t{}\t{}\t0\t0\n", 1u32 << b, a, o);
+            }
+        }
+    }
     unsafe {
         let f = &*core::ptr::addr_of!(FUNIL);
         let v = &*core::ptr::addr_of!(FUNIL_VONTADE);

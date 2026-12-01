@@ -78,6 +78,7 @@ Nação com menos de 20 apelidos fica só com nome e sobrenome de uma palavra. O
 | `grey_signing` | 0 (sem a linha) | 1 = o item Efetivar |
 | `grey_signing_months` | 12 | a duração do contrato do efetivado, em meses (1 a 60) |
 | `grey_signing_wage` | 100 | o salário do efetivado, em % da mediana do elenco sem os regens (10 a 300) |
+| `grey_signing_per_week` | 0 (sem limite) | 1.11, pedido do fórum (29/11): depois de N efetivações em 7 dias de jogo, o item some dos perfis até a mais antiga passar de 7 dias (0 a 50). A conta fica na memória: ao carregar um save, a semana recomeça |
 | `grey_players_names` | original | `nickname` = o apelido de uma palavra dos cinzentos |
 
 A surpresa dos cinzentos (`grey_players_surprise`, 5%, +15 a +35 de CA acima do nível) fica no [GUIA_DAS_CHAVES.md](GUIA_DAS_CHAVES.md).

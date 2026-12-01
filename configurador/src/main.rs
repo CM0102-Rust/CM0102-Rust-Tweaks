@@ -124,8 +124,10 @@ fn original_de(nome: &str) -> Option<&'static str> {
         "stadium_size" | "stadium_seat_cost" | "stadium_ceiling_zero" => "original",
         "loans" => "off",
         "loan_list" => "any",
+        "regen_ca_min" => "0",
+        "grey_signing_per_week" => "0",
         "scout_reputation" => "100",
-        "loan_level" => "0",
+        "loan_level" | "loan_listed_willing" => "0",
         "grey_players_template" => "original",
         "manager_offers" => "0",
         "budget_caps" => "original",
@@ -655,6 +657,11 @@ impl App {
                       format!("Those who would be born aged {} or more are born {} years younger: a {}-year-old becomes a {}-year-old.", a, b, a, (a - b).max(14.0)))
                 }
             }
+            "regen_ca_min" => if x <= 0.0 {
+                f("⟦O CA do próprio jogo⟧: o regen mais novo nasce mais fraco.".into(), "⟦The game's own CA⟧: a younger regen is born weaker.".into())
+            } else {
+                f(format!("Nenhum regen nasce com CA abaixo de ⟦{}⟧; o PA fica pelo menos igual.", x as i32), format!("No regen is born with CA below ⟦{}⟧; his PA is at least the same.", x as i32))
+            },
             "ca_cap_skip" => if x <= 0.0 {
                 f("0: todo jovem respeita o teto do CA da idade dele.".into(), "0: every youngster keeps his age's CA cap.".into())
             } else {
@@ -1127,7 +1134,7 @@ impl App {
             self.definir_idade(n, c, t);
         }
         ui.add_space(8.0);
-        for k in ["younger_from_age", "younger_by", "ages_out_of_game", "ca_cap_skip"] {
+        for k in ["younger_from_age", "younger_by", "ages_out_of_game", "ca_cap_skip", "regen_ca_min"] {
             self.controle(ui, k, ativo);
         }
         let sem_vaga = self.valor("unattached") == "only_if_no_room";
@@ -1415,7 +1422,7 @@ impl App {
         ui.label(RichText::new(self.t("Efetivar os cinzentos do seu clube", "Making your club's grey players permanent")).strong().size(15.0).color(VERDE()));
         self.controle(ui, "grey_signing", true);
         let efetivar = self.ligado("grey_signing");
-        for k in ["grey_signing_months", "grey_signing_wage"] {
+        for k in ["grey_signing_months", "grey_signing_wage", "grey_signing_per_week"] {
             self.controle(ui, k, efetivar);
         }
         ui.add_space(10.0);
@@ -1635,7 +1642,7 @@ impl App {
                     }
                 });
                 App::cartao(ui, &self.t("Quem pede (os outros clubes e o jogador)", "Who asks (the other clubs and the player)"), |ui| {
-                    for k in ["loan_request_willingness", "loan_requests", "loan_home", "loan_playing_time", "loan_youth_demand"] {
+                    for k in ["loan_request_willingness", "loan_requests", "loan_home", "loan_playing_time", "loan_youth_demand", "loan_listed_willing"] {
                         self.controle(ui, k, e);
                     }
                 });

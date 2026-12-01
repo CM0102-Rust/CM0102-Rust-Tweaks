@@ -78,6 +78,7 @@ A nation with fewer than 20 nicknames gets only one-word first and second names.
 | `grey_signing` | 0 (without the line) | 1 = the Make permanent item |
 | `grey_signing_months` | 12 | the signed player's contract length, in months (1 to 60) |
 | `grey_signing_wage` | 100 | the signed player's wage, in % of the squad's median without regens (10 to 300) |
+| `grey_signing_per_week` | 0 (no limit) | 1.11, forum request (11/29): after N signings within 7 game days, the item leaves the profiles until the oldest one is over 7 days old (0 to 50). The count is kept in memory: after loading a save, the week starts over |
 | `grey_players_names` | original | `nickname` = the grey players' one-word nickname |
 
 The grey players' surprise (`grey_players_surprise`, 5%, +15 to +35 CA above the level) is in [GUIA_DAS_CHAVES.en.md](GUIA_DAS_CHAVES.en.md).

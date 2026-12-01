@@ -102,6 +102,12 @@ Chance (%) de um jovem ignorar o teto do CA da idade dele: alguns nascem já pro
 
 Valores: de 0 a 100. Padrão: `0.5`.
 
+### CA mínimo do regen ao nascer — `regen_ca_min`
+
+O menor CA com que um regen pode nascer. O jogo dá ao regen mais novo um CA mais baixo, então com idades menores eles nascem fracos; o patch de CA dos regens do NickPatcher muda a mesma rotina das idades, e com ele ligado as idades ficam com o patch. Com esta chave, o CA do jogo continua valendo quando for maior, o PA fica pelo menos igual ao CA novo e as reputações seguem o CA novo, como o jogo faz. Vale também para os regens da fornada. 0 = o CA do próprio jogo (o padrão).
+
+Valores: de 0 a 200 (inteiro). Padrão: `0`.
+
 ### Idade máxima da disputa — `contest_max_age`
 
 Até que idade o jovem vai à disputa dos clubes no jogo original (os mais velhos começam sem clube). Sem efeito com "Sem clube só sem vaga", que manda todos à disputa.
@@ -524,6 +530,12 @@ A duração do contrato do efetivado, em meses, a partir do dia da efetivação.
 
 Valores: de 1 a 60 (inteiro). Padrão: `12`.
 
+### Efetivações por semana (0 = sem limite) — `grey_signing_per_week`
+
+Quantos cinzentos você pode efetivar por semana do jogo. Atingido o limite, o item Efetivar some dos perfis até passar uma semana. 0 = sem limite (o padrão). Um ou dois por semana deixam o Efetivar como reforço, não como um elenco inteiro de uma vez.
+
+Valores: de 0 a 50 (inteiro). Padrão: `0`.
+
 ### Salário do efetivado (% da mediana do elenco) — `grey_signing_wage`
 
 O salário do efetivado, em % da mediana dos salários do seu elenco (sem os regens). 100 = o que o jogador do meio do seu elenco ganha. O padrão do jogo para um regen era alto demais num clube pequeno: no Friburguense, 250 contra 100 do elenco.
@@ -647,6 +659,12 @@ Valores: `any` (Quem o dono emprestaria), `spare` (Só quem sobra no clube). Pad
 O jogador adulto (acima da idade de jovem) só vai emprestado a um clube com reputação de pelo menos este tanto × a reputação dele em casa: um jogador da primeira divisão não vai para a quinta. O jovem segue a margem de treino. 0 = sem limite. Medido numa temporada com 0,75: os adultos emprestados a um clube muito menor que eles caem de 549 para 60.
 
 Valores: de 0 a 2. Padrão: `0`.
+
+### O listado aceita ir — `loan_listed_willing`
+
+O jogador que o próprio clube pôs na lista de empréstimo aceita ir para um clube que passe pelo nível do destino (o jovem também) e, o jovem que não volta para casa, pela margem de treino. No original, a vontade dele cai abaixo de 1 quando o clube que pede é muito menor que o dele, e quase nenhum listado ia. Medido numa temporada (Inglaterra, Itália, Espanha, com o tweaks.cfg do pacote): uns 2,7 empréstimos por clube da IA, contra 0,4. Com o nível em 0, os jogadores dos grandes podem descer várias divisões.
+
+Valores: `1` liga, `0` desliga. Padrão: `0`.
 
 ### A fama no julgamento dos seus olheiros (%) — `scout_reputation`
 

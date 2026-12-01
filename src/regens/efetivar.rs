@@ -18,6 +18,26 @@ static mut MESES: i32 = 12;
 static mut SALARIO: i32 = 100;
 /// grey_players_names = nickname: os cinzentos (de todos os clubes) ganham um apelido da nação (`nomes::apelidar`).
 static mut APELIDO: bool = false;
+/// grey_signing_per_week: quantas efetivações por semana do jogo (0 = sem limite). Atingido, o item some do perfil.
+static mut POR_SEMANA: i32 = 0;
+/// Os dias do jogo (ano × 365 + dia) das efetivações desta sessão. ponytail: não vai no save; depois de carregar, a
+/// semana recomeça.
+static mut FEITAS: Vec<i32> = Vec::new();
+
+unsafe fn hoje() -> i32 {
+    w(0xae2c92) as i32 * 365 + w(0xae2c90) as i32
+}
+
+/// O limite da semana já foi atingido?
+unsafe fn semana_cheia() -> bool {
+    if POR_SEMANA <= 0 {
+        return false;
+    }
+    let h = hoje();
+    let feitas = &mut *core::ptr::addr_of_mut!(FEITAS);
+    feitas.retain(|&d| h - d < 7 && h >= d);
+    feitas.len() as i32 >= POR_SEMANA
+}
 /// Durante a efetivação, a disputa e a lista da nação (as duas chamadas de clube da 0x7abac0) devolvem 0.
 static mut EFETIVANDO: bool = false;
 static mut DISPUTA_ANTES: usize = 0;
@@ -39,6 +59,7 @@ fn ler() {
                 "grey_signing_months" => MESES = v.parse().unwrap_or(12).clamp(1, 60),
                 "grey_players_names" => APELIDO = v == "nickname",
                 "grey_signing_wage" => SALARIO = v.parse().unwrap_or(100).clamp(10, 300),
+                "grey_signing_per_week" => POR_SEMANA = v.parse().unwrap_or(0).clamp(0, 50),
                 _ => {}
             }
         }
@@ -75,7 +96,7 @@ fn em_portugues() -> bool {
 unsafe extern "C" fn menu(regs: usize) {
     let quadro = regs + 32;
     let (ebp, staff) = (d(regs + 8) as i32, d(quadro + 0x20));
-    if ebp != -1 || vaga_no_humano(staff).is_none() {
+    if ebp != -1 || vaga_no_humano(staff).is_none() || semana_cheia() {
         return;
     }
     let sprintf: unsafe extern "C" fn(*mut u8, *const u8) -> usize = core::mem::transmute(0x66f4e0usize);
@@ -119,7 +140,9 @@ unsafe extern "C" fn clique(idx: i32) -> i32 {
     if id == ITEM {
         let parametro: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(0x7ff010usize);
         let cinzento = parametro(0xb74450, 0);
-        efetivar(cinzento);
+        if !semana_cheia() && efetivar(cinzento).is_some() && POR_SEMANA > 0 {
+            (*core::ptr::addr_of_mut!(FEITAS)).push(hoje());
+        }
         return -4;
     }
     let original: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(T_CLIQUE);
@@ -385,5 +408,5 @@ pub(crate) unsafe fn instalar() {
     crate::fornada::trocar_call(0x7acea2, disputa as *const () as usize);
     crate::fornada::trocar_call(0x7acf4f, lista as *const () as usize);
     crate::desviar(0x874a58, trecho_do_menu as *const () as usize);
-    registro::linha(&format!("grey signing: on (the human club's grey players get a Make permanent item: a real player on a {}-month contract at {}% of the squad's median wage)", { MESES }, { SALARIO }));
+    registro::linha(&format!("grey signing: on (the human club's grey players get a Make permanent item: a real player on a {}-month contract at {}% of the squad's median wage; {} a week, 0 = no limit)", { MESES }, { SALARIO }, { POR_SEMANA }));
 }
