@@ -82,6 +82,7 @@ pub const CHAVES: &[Chave] = &[
     Chave { nome: "idle_min_age", aba: Aba::Inativos, tipo: num(0.0, 126.0, 16.0, 40.0, true), padrao: "28", rotulo: ("Idade mínima", "Minimum age") },
     Chave { nome: "idle_rep", aba: Aba::Inativos, tipo: num(0.0, INF, 0.0, 10000.0, false), padrao: "1500", rotulo: ("Reputação-limite", "Reputation threshold") },
     Chave { nome: "idle_rep_per_year", aba: Aba::Inativos, tipo: num(0.0, INF, 0.0, 2000.0, false), padrao: "250", rotulo: ("A mais por ano de idade", "More per year of age") },
+    Chave { nome: "free_development", aba: Aba::Inativos, tipo: Tipo::Escolha(&[("original", "Original (redistribuição diária)", "Original (daily redistribution)"), ("balanced", "Equilibrada (total do mundo igual)", "Balanced (same world total)"), ("free", "Livre (o mundo fica mais forte)", "Free (the world gets stronger)")]), padrao: "original", rotulo: ("Evolução do CA", "Ability development") },
     Chave { nome: "protect_young_unemployed", aba: Aba::Inativos, tipo: num(0.0, 126.0, 0.0, 30.0, true), padrao: "0", rotulo: ("Proteger os jovens: menores de", "Protect the young: under") },
     Chave { nome: "rule", aba: Aba::Disputa, tipo: Tipo::Escolha(&[("original", "Original", "Original"), ("new", "Sorteio proporcional", "Proportional draw")]), padrao: "original", rotulo: ("A disputa dos clubes", "The clubs' contest") },
     Chave { nome: "target_k", aba: Aba::Disputa, tipo: num(-INF, INF, 0.0, 100.0, false), padrao: "50", rotulo: ("Alvo: reputação por ponto de PA", "Target: reputation per PA point") },

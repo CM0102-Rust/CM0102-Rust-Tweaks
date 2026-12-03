@@ -461,6 +461,12 @@ Quanto a reputação-limite sobe por ano acima da idade mínima: os mais velhos 
 
 Valores: de 0 a …. Padrão: `250`.
 
+### Evolução do CA — `free_development`
+
+No original, depois da evolução de cada dia, o jogo devolve aos jogadores os valores de CA do mundo de quando o jogo foi carregado, na nova ordem: um jogador só sobe se outro descer, e quem está perto do PA perde lugar todo dia (medido: a menos de 5 do PA, −13,6 a −19 de CA no ano seguinte; o CA para a uns 15–20 do PA). Equilibrada: cada jogador fica com a própria evolução (forma, treino, idade, técnicos), ainda limitada pelo PA, e o total de CA do mundo continua o do original, tirado de todos por igual: perto do PA, −1,2 por ano, e o CA médio do mundo estável. Livre: sem redistribuição nenhuma; o mundo fica mais forte (o CA médio sobe uns 4 por ano, e metade dos jogadores de 24 a 29 anos chega ao PA em três temporadas).
+
+Valores: `original` (Original (redistribuição diária)), `balanced` (Equilibrada (total do mundo igual)), `free` (Livre (o mundo fica mais forte)). Padrão: `original`.
+
 ### Proteger os jovens: menores de — `protect_young_unemployed`
 
 Abaixo desta idade, nenhum jogador sem clube se aposenta pela regra dos inativos. 0 = sem proteção (o padrão: o jogo já dá 365 dias ao jovem sem clube). Proteger os jovens diminui a reciclagem em regens.

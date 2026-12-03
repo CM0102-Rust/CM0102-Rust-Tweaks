@@ -126,6 +126,7 @@ fn original_de(nome: &str) -> Option<&'static str> {
         "loan_list" => "any",
         "regen_ca_min" => "0",
         "grey_signing_per_week" => "0",
+        "free_development" => "original",
         "scout_reputation" => "100",
         "loan_level" | "loan_listed_willing" => "0",
         "grey_players_template" => "original",
@@ -1149,6 +1150,8 @@ impl App {
         for k in ["idle_days", "idle_min_age", "idle_rep", "idle_rep_per_year", "protect_young_unemployed"] {
             self.controle(ui, k, ativo);
         }
+        ui.add_space(8.0);
+        self.controle(ui, "free_development", true);
         ui.add_space(8.0);
         let rotulo = self.t("Reputação de exemplo", "Example reputation");
         let ajuda = self.termo(Aba::Inativos, "Reputação de exemplo");

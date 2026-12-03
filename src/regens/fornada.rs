@@ -303,9 +303,12 @@ unsafe fn elenco(clube: usize) -> usize {
     (0..50).filter(|&k| d(clube + 0xd7 + 4 * k) != 0).count()
 }
 
-/// A nação (ponteiro) está na garantia: liga jogável (+0x11c = 2) ou, com `intake_clubs = selected`, também de fundo.
+/// A nação (ponteiro) está na garantia: liga jogável (bit 1 do +0x11c, o teste de `club_can_be_managed` em 0x5448a4) ou,
+/// com `intake_clubs = selected`, também de fundo (bit 0). O +0x11c é um campo de bits: o bit 2 (4) liga as divisões de
+/// baixo (`create_english_comps` 0x833838 e afins), e uma liga jogável com elas fica 6; até a 1.11 o teste era `== 2`, e
+/// essas nações ficavam sem a cota (relato do fórum de 01/12: Inglaterra, Alemanha, Itália e Espanha sem fornada).
 unsafe fn na_garantia(nac: usize) -> bool {
-    nac != 0 && if cfg().so_jogaveis { crate::b(nac + 0x11c) == 2 } else { crate::b(nac + 0x11c) != 0 }
+    nac != 0 && crate::b(nac + 0x11c) & if cfg().so_jogaveis { 2 } else { 3 } != 0
 }
 
 /// O jovem: pessoa com ficha, sem clube.

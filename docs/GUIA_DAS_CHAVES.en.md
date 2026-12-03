@@ -461,6 +461,12 @@ How much the reputation threshold rises per year above the minimum age: older pl
 
 Values: from 0 to …. Default: `250`.
 
+### Ability development — `free_development`
+
+In the original, after each day's development the game hands the players back the world's CA values from when the game was loaded, in the new order: a player only rises if another falls, and whoever is close to his PA loses ground every day (measured: within 5 of the PA, −13.6 to −19 CA the next year; CA stalls about 15–20 below the PA). Balanced: each player keeps his own development (form, training, age, coaches), still capped by his PA, and the world's total CA stays the original's, taken from everyone equally: close to the PA, −1.2 a year, and the world's average CA stable. Free: no redistribution at all; the world gets stronger (average CA up about 4 a year, and half of the 24–29 year-olds at their PA within three seasons).
+
+Values: `original` (Original (daily redistribution)), `balanced` (Balanced (same world total)), `free` (Free (the world gets stronger)). Default: `original`.
+
 ### Protect the young: under — `protect_young_unemployed`
 
 Below this age no clubless player retires by the idle rule. 0 = no protection (the default: the game already gives a clubless youngster 365 days). Protecting the young reduces recycling into regens.
