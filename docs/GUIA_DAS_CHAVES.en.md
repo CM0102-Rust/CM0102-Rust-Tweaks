@@ -467,6 +467,24 @@ In the original, after each day's development the game hands the players back th
 
 Values: `original` (Original (daily redistribution)), `balanced` (Balanced (same world total)), `free` (Free (the world gets stronger)). Default: `original`.
 
+### Clubs turning professional — `professional_status`
+
+Original: the game only changes a club's status (professional, semi-professional, amateur) through fixed rules in some countries at the season end (England, Scotland, Germany, Italy...), and an amateur club joining a division becomes semi-professional. Spain, Portugal and others never change: a semi-professional club promoted to the first division stays semi-professional. By division: when a club joins a division (going up or down), it becomes professional if the division's reputation is at least the field below, and at least semi-professional by the second field. It only goes up; the original's demotions stay. It applies from the next promotion or relegation.
+
+Values: `original` (Original (fixed rules in some countries)), `league` (By division (joining a strong division)). Default: `original`.
+
+### Professional from division reputation — `professional_league_reputation`
+
+The division's lowest reputation (1 to 20) for a club joining it to turn professional. 9 takes the top two divisions of the big leagues (Spain 19 and 12, England 18 and 12) and leaves out Segunda B (7 and 8), the Conference (3) and C2 (6).
+
+Values: from 1 to 20 (whole number). Default: `9`.
+
+### Semi-professional from division reputation — `semi_professional_league_reputation`
+
+The division's lowest reputation (1 to 20) for an amateur club joining it to become at least semi-professional.
+
+Values: from 1 to 20 (whole number). Default: `5`.
+
 ### Protect the young: under — `protect_young_unemployed`
 
 Below this age no clubless player retires by the idle rule. 0 = no protection (the default: the game already gives a clubless youngster 365 days). Protecting the young reduces recycling into regens.

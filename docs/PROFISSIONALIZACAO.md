@@ -1,6 +1,6 @@
 # Clubes que se profissionalizam
 
-Estudo do pedido do joekeeno85 no fórum (post 173740, 25/11/2026): "clubs becoming professional once they hit certain triggers". Tudo aqui foi lido na desmontagem do `cm0102.exe` 3.9.68 e no banco de dados original; nada foi medido em carreira ainda.
+Estudo do pedido do joekeeno85 no fórum (post 173740, 25/11/2026): "clubs becoming professional once they hit certain triggers". Os itens 1 a 4 foram lidos na desmontagem do `cm0102.exe` 3.9.68 e no banco de dados original; a chave do item 5 foi medida em carreira (item 6).
 
 ## 1. O campo
 
@@ -54,11 +54,18 @@ Contagem do `club.dat` (profissional / semi / amador):
 
 Os 6 clubes não profissionais da segunda divisão espanhola continuam assim mesmo se subirem e ganharem a liga: a Espanha não tem regra nenhuma.
 
-## 5. Proposta de chave (não implementada)
+## 5. A chave
 
 `professional_status = original | league` (desligada por padrão, `original`):
 
-- **league**: quando um clube entra numa divisão (o ponto do item 2, que roda a cada subida e descida), ele fica **profissional** se a reputação da divisão for pelo menos `professional_league_reputation` (sugestão: 9, que pega as duas primeiras divisões das grandes ligas e deixa de fora a Segunda B, a Conference e a C2), e pelo menos **semiprofissional** se for pelo menos `semi_professional_league_reputation` (sugestão: 5). Só sobe; as regras de descida do original continuam.
-- Gatilho do próprio clube, se o pedido for esse: virar profissional quando a reputação do clube (+0x80) passar de um valor, mesmo sem subir. Fica para depois da primeira versão.
+- **league**: quando um clube entra numa divisão (no fim de 0x6830b0, em 0x683177, o ponto do item 2, que roda a cada subida e descida), ele fica **profissional** se a reputação da divisão for pelo menos `professional_league_reputation` (sugestão: 9, que pega as duas primeiras divisões das grandes ligas e deixa de fora a Segunda B, a Conference e a C2), e pelo menos **semiprofissional** se for pelo menos `semi_professional_league_reputation` (sugestão: 5). Só sobe; as regras de descida do original continuam.
+- Só na entrada: o clube que já está na divisão e não sobe nem cai não muda (os 6 não profissionais da segunda espanhola do banco continuam assim até subirem ou caírem).
+- Ainda não: um gatilho do próprio clube (virar profissional quando a reputação do clube, +0x80, passar de um valor, mesmo sem subir).
 
-Medição antes de publicar: carreira escondida com Espanha, Escócia e Portugal, contando ao fim de cada temporada quantos clubes de cada divisão estão em cada status, original contra `league`.
+## 6. Medição
+
+Carreira escondida com Espanha, Escócia e Portugal jogáveis, banco NORMAL, `league` com os valores sugeridos (9 e 5), de julho de 2001 a 2003-221 (duas viradas de temporada), sem queda nem caixa de erro. Com `TWEAKS_ESTUDO=1` o `tweaks.log` registra cada clube que a chave muda.
+
+- **Viraram profissionais pela chave (6):** o Xerez, que subiu semiprofissional para a primeira divisão espanhola (reputação 19); Real Madrid B, Real Unión, Talavera e Burgos, ao entrar na segunda espanhola (12); o Stenhousemuir, ao entrar numa divisão escocesa de reputação 12. No original, os cinco espanhóis continuariam semiprofissionais para sempre.
+- **Amador para semiprofissional (30):** 29 clubes ao entrar na Segunda B espanhola (8) e 1 na Segunda B portuguesa (5). Isso o original já faz com qualquer divisão carregada; com a chave, o resultado é o mesmo.
+- Nenhum clube desceu pela chave, e nenhum clube que ficou na mesma divisão mudou.

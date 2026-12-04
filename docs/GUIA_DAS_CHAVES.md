@@ -467,6 +467,24 @@ No original, depois da evolução de cada dia, o jogo devolve aos jogadores os v
 
 Valores: `original` (Original (redistribuição diária)), `balanced` (Equilibrada (total do mundo igual)), `free` (Livre (o mundo fica mais forte)). Padrão: `original`.
 
+### Clubes que viram profissionais — `professional_status`
+
+Original: o jogo só muda a situação de um clube (profissional, semiprofissional, amador) por regras fixas de alguns países no fim da temporada (Inglaterra, Escócia, Alemanha, Itália...), e o amador que entra numa divisão vira semiprofissional. Espanha, Portugal e outros nunca mudam: um semiprofissional que sobe à primeira divisão continua semiprofissional. Pela divisão: quando um clube entra numa divisão (subindo ou caindo), fica profissional se a reputação da divisão for pelo menos a do campo abaixo, e pelo menos semiprofissional pelo segundo campo. Só sobe; as descidas do original continuam. Vale a partir da próxima subida ou descida.
+
+Valores: `original` (Original (regras fixas de alguns países)), `league` (Pela divisão (quem entra numa divisão forte)). Padrão: `original`.
+
+### Profissional a partir da reputação da divisão — `professional_league_reputation`
+
+A reputação mínima da divisão (1 a 20) para o clube que entra nela virar profissional. 9 pega as duas primeiras divisões das grandes ligas (Espanha 19 e 12, Inglaterra 18 e 12) e deixa de fora a Segunda B (7 e 8), a Conference (3) e a C2 (6).
+
+Valores: de 1 a 20 (inteiro). Padrão: `9`.
+
+### Semiprofissional a partir da reputação da divisão — `semi_professional_league_reputation`
+
+A reputação mínima da divisão (1 a 20) para o clube amador que entra nela virar pelo menos semiprofissional.
+
+Valores: de 1 a 20 (inteiro). Padrão: `5`.
+
 ### Proteger os jovens: menores de — `protect_young_unemployed`
 
 Abaixo desta idade, nenhum jogador sem clube se aposenta pela regra dos inativos. 0 = sem proteção (o padrão: o jogo já dá 365 dias ao jovem sem clube). Proteger os jovens diminui a reciclagem em regens.

@@ -127,6 +127,9 @@ fn original_de(nome: &str) -> Option<&'static str> {
         "regen_ca_min" => "0",
         "grey_signing_per_week" => "0",
         "free_development" => "original",
+        "professional_status" => "original",
+        "professional_league_reputation" => "9",
+        "semi_professional_league_reputation" => "5",
         "scout_reputation" => "100",
         "loan_level" | "loan_listed_willing" => "0",
         "grey_players_template" => "original",
@@ -240,6 +243,7 @@ fn unidade(nome: &str, en: bool) -> &'static str {
         "loan_unhappiness_gap" => t2(en, "de reputação a mais", "more reputation"),
         "loan_level" => t2(en, "× a reputação dele", "× his reputation"),
         "scout_reputation" => t2(en, "% de fama (100 = o original)", "% fame (100 = the original)"),
+            "professional_league_reputation" | "semi_professional_league_reputation" => t2(en, "de 20", "out of 20"),
         "loan_request_willingness" => t2(en, "(0 a 10; original 3,5)", "(0 to 10; original 3.5)"),
         "loan_requests" | "loan_home" | "loan_playing_time" | "loan_youth_demand" => t2(en, "× o original", "× the original"),
         "idle_rep" => t2(en, "de reputação (0 a 10.000)", "reputation (0 to 10,000)"),
@@ -1152,6 +1156,12 @@ impl App {
         }
         ui.add_space(8.0);
         self.controle(ui, "free_development", true);
+        ui.add_space(8.0);
+        self.controle(ui, "professional_status", true);
+        let pro = self.valor("professional_status") == "league";
+        for k in ["professional_league_reputation", "semi_professional_league_reputation"] {
+            self.controle(ui, k, pro);
+        }
         ui.add_space(8.0);
         let rotulo = self.t("Reputação de exemplo", "Example reputation");
         let ajuda = self.termo(Aba::Inativos, "Reputação de exemplo");

@@ -1,6 +1,6 @@
 # Clubs turning professional
 
-A study of joekeeno85's forum request (post 173740, 11/25/2026): "clubs becoming professional once they hit certain triggers". Everything here was read from the disassembly of `cm0102.exe` 3.9.68 and from the original database; nothing has been measured in a career yet.
+A study of joekeeno85's forum request (post 173740, 11/25/2026): "clubs becoming professional once they hit certain triggers". Items 1 to 4 were read from the disassembly of `cm0102.exe` 3.9.68 and from the original database; the key in item 5 was measured in a career (item 6).
 
 ## 1. The field
 
@@ -54,11 +54,18 @@ Count from `club.dat` (professional / semi / amateur):
 
 The 6 non-professional clubs of the Spanish Second Division stay that way even if they go up and win the league: Spain has no rule at all.
 
-## 5. Proposed key (not implemented)
+## 5. The key
 
 `professional_status = original | league` (off by default, `original`):
 
-- **league**: when a club joins a division (the point in item 2, which runs on every promotion and relegation), it becomes **professional** if the division's reputation is at least `professional_league_reputation` (suggestion: 9, which takes the top two divisions of the big leagues and leaves out Segunda B, the Conference and C2), and at least **semi-professional** if it is at least `semi_professional_league_reputation` (suggestion: 5). It only goes up; the original's demotion rules stay.
-- A trigger from the club itself, if that's what was asked: becoming professional when the club's reputation (+0x80) passes a value, even without promotion. Left for after the first version.
+- **league**: when a club joins a division (at the end of 0x6830b0, at 0x683177, the point in item 2, which runs on every promotion and relegation), it becomes **professional** if the division's reputation is at least `professional_league_reputation` (suggestion: 9, which takes the top two divisions of the big leagues and leaves out Segunda B, the Conference and C2), and at least **semi-professional** if it is at least `semi_professional_league_reputation` (suggestion: 5). It only goes up; the original's demotion rules stay.
+- Only on joining: a club that is already in the division and neither goes up nor down doesn't change (the database's 6 non-professional clubs in the Spanish second division stay that way until they go up or down).
+- Not yet: a trigger from the club itself (turning professional when the club's reputation, +0x80, passes a value, even without promotion).
 
-Measurement before releasing: a hidden career with Spain, Scotland and Portugal, counting at each season end how many clubs of each division are in each status, original against `league`.
+## 6. Measurement
+
+A hidden career with Spain, Scotland and Portugal playable, NORMAL database, `league` with the suggested values (9 and 5), from July 2001 to 2003-221 (two season changes), no crash or error box. With `TWEAKS_ESTUDO=1` the `tweaks.log` records every club the key changes.
+
+- **Turned professional by the key (6):** Xerez, promoted as a semi-professional club to the Spanish first division (reputation 19); Real Madrid B, Real Unión, Talavera and Burgos, on joining the Spanish second division (12); Stenhousemuir, on joining a Scottish division of reputation 12. In the original, the five Spanish clubs would stay semi-professional forever.
+- **Amateur to semi-professional (30):** 29 clubs on joining the Spanish Segunda B (8) and 1 the Portuguese Segunda B (5). The original already does this with any loaded division; with the key the result is the same.
+- No club went down because of the key, and no club that stayed in the same division changed.
