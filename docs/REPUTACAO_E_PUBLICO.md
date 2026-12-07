@@ -73,6 +73,7 @@ Princípio: o público é **a torcida × o momento × o jogo**. Cresce pelo que 
 | `stadium` | `on` | `off` | o interruptor do estádio |
 | `stadium_seating_growth` | `off` | `on` | a conversão em sentados não soma mais na capacidade |
 | `stadium_reputation_trigger` | `off` | `on` | sem o gatilho "reputação × 2 acima da capacidade" |
+| `stadium_shrink` | `on` | `on` | `off`: a crise financeira não fecha mais arquibancadas (fora do interruptor `stadium`; desligada por padrão) |
 | `stadium_occupancy_min` | 92 | 92 | a ocupação (%) para a temporada contar como cheia |
 | `stadium_full_seasons` | 2 | 1 | temporadas cheias seguidas (1 a 10) para poder ampliar; a contagem vai no `.publico` |
 | `stadium_occupancy` | `all` | `league` | a ocupação conta todos os jogos em casa |
@@ -83,6 +84,8 @@ Princípio: o público é **a torcida × o momento × o jogo**. Cresce pelo que 
 | `stadium_max` | 125000 | 125000 | a maior capacidade que ainda amplia |
 
 Com `log = 1`: `publico_jogos.tsv`, `publico_temporada.tsv` e `publico_estadio.tsv` ao lado do exe.
+
+**A crise financeira e o estádio** (`stadium_shrink`, 07/12, pedido do qww; `src/jogo/estadio_crise.rs`) [observado]: em `process_club_finance_events` (0x59ed70), o contador de aperto do clube (`finança+0x166`) sobe enquanto ele está endividado. Passando de 50, com o clube numa liga ativa, o jogo tira o aquecimento (quem tem e reputação até 4.249) ou, com estádio acima de 2.750 lugares, fecha parte de uma arquibancada: a capacidade e os sentados caem 10% (o fator em 0x967880), o teto de expansão sobe o mesmo tanto, sai a notícia "stand closed", o contador volta a 20 e o treino (+0x7f) pode cair. **Nenhum dinheiro entra ou sai.** Enquanto a dívida durar, repete; 0,9ⁿ leva um estádio de primeira divisão aos 2.500 lugares (o Venezia do relato). Com `off`, o gancho em 0x59f1fd pula a capacidade e a notícia e segue em 0x59f28a (o contador volta a 20 e o treino pode cair, como no original). Medido: ENG ITA ESP, banco NORMAL, até 2003-220, sem queda; 13 fechamentos impedidos em 10 clubes (Bradford, Oviedo, Rayo, Como, Pescara, Modena e outros), cada um de 10% do estádio.
 
 **Compatibilidade** [observado, 08/11]: nenhuma opção do NickPatcher nem patch do MiscPatches toca as três chamadas trocadas (0x6b86bc, 0x5d5cfb, 0x59cee4); o `protect_against_virtual_staff_195_error` muda 13 bytes no fim da rotina do público do jogo, que continua valendo (o ajuste chama a rotina inteira e protege também o visitante sem nação). Nos exes do CLZ 6.1, do CLZ 5.4 e da demo do NickPatcher, as chamadas estão como no 3.9.68.
 

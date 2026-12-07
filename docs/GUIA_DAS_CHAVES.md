@@ -367,6 +367,12 @@ No original, quando um clube não amplia, ele converte lugares em pé em sentado
 
 Valores: `on` (Cresce sozinho, mesmo vazio (original)), `off` (Não cresce sozinho). Padrão: `off`.
 
+### Arquibancada fechada na crise financeira — `stadium_shrink`
+
+No original, o clube endividado por muito tempo fecha parte de uma arquibancada (a capacidade cai e os lugares voltam ao teto de expansão), e isso se repete enquanto durar a dívida, até uns 2.750 lugares: clube de primeira divisão com estádio de 2.500. Fechar não economiza dinheiro nenhum. Não encolhe: o estádio fica como está; o resto da crise continua igual (o treino pode cair e o aquecimento pode ser retirado).
+
+Valores: `on` (Encolhe na crise (original)), `off` (Não encolhe). Padrão: `on`.
+
 ### Ampliar pela reputação — `stadium_reputation_trigger`
 
 No original, um clube de reputação alta amplia o estádio mesmo sem público para isso. "Só por ocupação" deixa a ampliação depender só do estádio cheio.

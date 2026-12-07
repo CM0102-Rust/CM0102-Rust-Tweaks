@@ -73,6 +73,7 @@ Principle: attendance is **the support × the moment × the match**. It grows wi
 | `stadium` | `on` | `off` | the stadium switch |
 | `stadium_seating_growth` | `off` | `on` | converting to seats no longer adds to capacity |
 | `stadium_reputation_trigger` | `off` | `on` | no "reputation × 2 above capacity" trigger |
+| `stadium_shrink` | `on` | `on` | `off`: a financial crisis no longer closes stands (outside the `stadium` switch; off by default) |
 | `stadium_occupancy_min` | 92 | 92 | the occupancy (%) for a season to count as full |
 | `stadium_full_seasons` | 2 | 1 | full seasons in a row (1 to 10) to be able to expand; the count goes in the `.publico` file |
 | `stadium_occupancy` | `all` | `league` | occupancy counts every home match |
@@ -83,6 +84,8 @@ Principle: attendance is **the support × the moment × the match**. It grows wi
 | `stadium_max` | 125000 | 125000 | the largest capacity that still expands |
 
 With `log = 1`: `publico_jogos.tsv`, `publico_temporada.tsv` and `publico_estadio.tsv` next to the exe.
+
+**The financial crisis and the stadium** (`stadium_shrink`, 12/07, qww's request; `src/jogo/estadio_crise.rs`) [observed]: in `process_club_finance_events` (0x59ed70), the club's trouble counter (`finance+0x166`) rises while it is in debt. Past 50, with the club in an active league, the game removes the undersoil heating (if it has it and a reputation up to 4,249) or, with a stadium above 2,750 places, closes part of a stand: capacity and seats fall 10% (the factor at 0x967880), the expansion limit rises by the same amount, the "stand closed" news comes out, the counter goes back to 20 and training (+0x7f) may drop. **No money comes in or goes out.** While the debt lasts it repeats; 0.9ⁿ takes a top-division stadium down to 2,500 places (the Venezia of the report). With `off`, the hook at 0x59f1fd skips the capacity and the news and goes on at 0x59f28a (the counter back to 20 and training may drop, as in the original). Measured: ENG ITA ESP, NORMAL database, to 2003-220, no crash; 13 closures prevented at 10 clubs (Bradford, Oviedo, Rayo, Como, Pescara, Modena and others), each of 10% of the stadium.
 
 **Compatibility** [observed, 08/11]: no NickPatcher option or MiscPatches patch touches the three replaced calls (0x6b86bc, 0x5d5cfb, 0x59cee4); `protect_against_virtual_staff_195_error` changes 13 bytes at the end of the match attendance routine, and it keeps working (the tweak calls the whole routine and also guards the away club with no nation). In the CLZ 6.1, CLZ 5.4 and NickPatcher demo exes, the calls are as in 3.9.68.
 

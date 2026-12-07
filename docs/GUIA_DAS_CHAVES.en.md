@@ -367,6 +367,12 @@ In the original, when a club doesn't expand it converts standing places into sea
 
 Values: `on` (Grows on its own, even empty (original)), `off` (Doesn't grow on its own). Default: `off`.
 
+### Stand closed in a financial crisis — `stadium_shrink`
+
+In the original, a club in debt for a long time closes part of a stand (the capacity drops and the places go back to the expansion limit), and this repeats while the debt lasts, down to about 2,750 places: a top-division club with a 2,500 stadium. Closing saves no money at all. Doesn't shrink: the stadium stays as it is; the rest of the crisis is the same (training can drop and undersoil heating can be removed).
+
+Values: `on` (Shrinks in a crisis (original)), `off` (Doesn't shrink). Default: `on`.
+
 ### Expand by reputation — `stadium_reputation_trigger`
 
 In the original, a high-reputation club expands its stadium even with no crowd for it. "Only by occupancy" makes expansion depend on a full stadium alone.

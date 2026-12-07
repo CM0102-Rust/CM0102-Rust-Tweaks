@@ -287,7 +287,7 @@ mod catalogo {
             include_str!("regras.rs"), include_str!("regens/fornada.rs"), include_str!("regens/nomes.rs"),
             include_str!("regens/cinzentos.rs"), include_str!("regens/origem.rs"), include_str!("lib.rs"),
             include_str!("publico.rs"), include_str!("jogo/elenco.rs"), include_str!("mercado.rs"), include_str!("regens/efetivar.rs"), include_str!("jogo/narracao.rs"), include_str!("jogo/assumir.rs"), include_str!("jogo/ofertas.rs"), include_str!("jogo/olheiros.rs"), include_str!("jogo/evolucao.rs"),
-    include_str!("jogo/profissional.rs"), include_str!("regens/ca_minimo.rs"),
+    include_str!("jogo/profissional.rs"), include_str!("jogo/estadio_crise.rs"), include_str!("regens/ca_minimo.rs"),
         ]
         .concat();
         let configurador = [include_str!("../configurador/src/chaves.rs"), include_str!("../configurador/src/cfg.rs")].concat();

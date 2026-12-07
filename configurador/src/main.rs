@@ -119,7 +119,7 @@ fn original_de(nome: &str) -> Option<&'static str> {
         "stadium_max" => "125000",
         "attendance_record" => "fixed",
         "knockout_ceiling" => "record",
-        "stadium_seating_growth" | "stadium_reputation_trigger" => "on",
+        "stadium_seating_growth" | "stadium_reputation_trigger" | "stadium_shrink" => "on",
         "stadium_occupancy" => "league",
         "stadium_size" | "stadium_seat_cost" | "stadium_ceiling_zero" => "original",
         "loans" => "off",
@@ -1767,6 +1767,7 @@ impl App {
                         for k in ["stadium_seating_growth", "stadium_reputation_trigger"] {
                             self.controle(ui, k, e);
                         }
+                        self.controle(ui, "stadium_shrink", true);
                     });
                     let t = self.t("Quando pode ampliar", "When it can expand");
                     App::cartao(ui, &t, |ui| {
