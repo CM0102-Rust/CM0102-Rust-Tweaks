@@ -475,7 +475,7 @@ Valores: `original` (Original (redistribuição diária)), `balanced` (Equilibra
 
 ### Clubes que viram profissionais — `professional_status`
 
-Original: o jogo só muda a situação de um clube (profissional, semiprofissional, amador) por regras fixas de alguns países no fim da temporada (Inglaterra, Escócia, Alemanha, Itália...), e o amador que entra numa divisão vira semiprofissional. Espanha, Portugal e outros nunca mudam: um semiprofissional que sobe à primeira divisão continua semiprofissional. Pela divisão: quando um clube entra numa divisão (subindo ou caindo), fica profissional se a reputação da divisão for pelo menos a do campo abaixo, e pelo menos semiprofissional pelo segundo campo. Só sobe; as descidas do original continuam. Vale a partir da próxima subida ou descida.
+Original: o jogo só muda a situação de um clube (profissional, semiprofissional, amador) por regras fixas de alguns países no fim da temporada (Inglaterra, Escócia, Alemanha, Itália...), e o amador que entra numa divisão vira semiprofissional. Espanha, Portugal e outros nunca mudam: um semiprofissional que sobe à primeira divisão continua semiprofissional. Pela divisão: quando um clube entra numa divisão (subindo ou caindo), fica profissional se a reputação da divisão for pelo menos a do campo abaixo, e pelo menos semiprofissional pelo segundo campo. Só sobe (as descidas ficam com a chave de baixo). Vale a partir da próxima subida ou descida.
 
 Valores: `original` (Original (regras fixas de alguns países)), `league` (Pela divisão (quem entra numa divisão forte)). Padrão: `original`.
 
@@ -490,6 +490,30 @@ Valores: de 1 a 20 (inteiro). Padrão: `9`.
 A reputação mínima da divisão (1 a 20) para o clube amador que entra nela virar pelo menos semiprofissional.
 
 Valores: de 1 a 20 (inteiro). Padrão: `5`.
+
+### Profissional a partir da reputação do clube — `professional_club_reputation`
+
+Gatilho do próprio clube: na virada de cada temporada, o clube com pelo menos esta reputação (0 a 10.000; Barcelona e Juventus 10.000, um clube médio da terceira inglesa 4.000) vira profissional, mesmo sem mudar de divisão. Só sobe. 0 desliga.
+
+Valores: de 0 a 10000 (inteiro). Padrão: `0`.
+
+### Semiprofissional a partir da reputação do clube — `semi_professional_club_reputation`
+
+Na virada de cada temporada, o clube amador com pelo menos esta reputação (0 a 10.000) vira semiprofissional. 0 desliga.
+
+Valores: de 0 a 10000 (inteiro). Padrão: `0`.
+
+### Clubes que deixam de ser profissionais — `professional_status_down`
+
+Original: as regras fixas de fim de temporada de alguns países também rebaixam a situação (Escócia, Bélgica, Dinamarca: quem cai de certas divisões vira semiprofissional). Nunca desce: essas descidas não valem mais; quem virou profissional fica. Pela divisão: também sem as descidas do original; o clube profissional que veio de uma divisão de reputação pelo menos a de "Profissional a partir da reputação da divisão" e está numa mais fraca vira semiprofissional depois das temporadas de carência. A reputação do clube, se ligada, vem depois: um clube famoso continua profissional.
+
+Valores: `original` (Original (regras fixas de alguns países)), `keep` (Nunca desce), `league` (Pela divisão (quem cai para uma divisão fraca)). Padrão: `original`.
+
+### Temporadas de carência na divisão fraca — `professional_status_grace`
+
+Com a descida pela divisão: quantas temporadas completas o clube profissional passa na divisão fraca antes de virar semiprofissional (0 = na primeira virada depois de cair). Contadas pelo histórico de ligas do clube.
+
+Valores: de 0 a 50 (inteiro). Padrão: `0`.
 
 ### Proteger os jovens: menores de — `protect_young_unemployed`
 

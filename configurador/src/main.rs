@@ -130,6 +130,8 @@ fn original_de(nome: &str) -> Option<&'static str> {
         "professional_status" => "original",
         "professional_league_reputation" => "9",
         "semi_professional_league_reputation" => "5",
+        "professional_club_reputation" | "semi_professional_club_reputation" | "professional_status_grace" => "0",
+        "professional_status_down" => "original",
         "scout_reputation" => "100",
         "loan_level" | "loan_listed_willing" => "0",
         "grey_players_template" => "original",
@@ -244,6 +246,8 @@ fn unidade(nome: &str, en: bool) -> &'static str {
         "loan_level" => t2(en, "× a reputação dele", "× his reputation"),
         "scout_reputation" => t2(en, "% de fama (100 = o original)", "% fame (100 = the original)"),
             "professional_league_reputation" | "semi_professional_league_reputation" => t2(en, "de 20", "out of 20"),
+            "professional_club_reputation" | "semi_professional_club_reputation" => t2(en, "de reputação (0 a 10.000; 0 = desligada)", "reputation (0 to 10,000; 0 = off)"),
+            "professional_status_grace" => t2(en, "temporadas", "seasons"),
         "loan_request_willingness" => t2(en, "(0 a 10; original 3,5)", "(0 to 10; original 3.5)"),
         "loan_requests" | "loan_home" | "loan_playing_time" | "loan_youth_demand" => t2(en, "× o original", "× the original"),
         "idle_rep" => t2(en, "de reputação (0 a 10.000)", "reputation (0 to 10,000)"),
@@ -1158,9 +1162,15 @@ impl App {
         self.controle(ui, "free_development", true);
         ui.add_space(8.0);
         self.controle(ui, "professional_status", true);
-        let pro = self.valor("professional_status") == "league";
+        self.controle(ui, "professional_status_down", true);
+        let pela_divisao = self.valor("professional_status") == "league";
+        let descida = self.valor("professional_status_down") == "league";
         for k in ["professional_league_reputation", "semi_professional_league_reputation"] {
-            self.controle(ui, k, pro);
+            self.controle(ui, k, pela_divisao || descida);
+        }
+        self.controle(ui, "professional_status_grace", descida);
+        for k in ["professional_club_reputation", "semi_professional_club_reputation"] {
+            self.controle(ui, k, true);
         }
         ui.add_space(8.0);
         let rotulo = self.t("Reputação de exemplo", "Example reputation");

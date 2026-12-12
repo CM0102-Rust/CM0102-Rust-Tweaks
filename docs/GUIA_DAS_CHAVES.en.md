@@ -475,7 +475,7 @@ Values: `original` (Original (daily redistribution)), `balanced` (Balanced (same
 
 ### Clubs turning professional — `professional_status`
 
-Original: the game only changes a club's status (professional, semi-professional, amateur) through fixed rules in some countries at the season end (England, Scotland, Germany, Italy...), and an amateur club joining a division becomes semi-professional. Spain, Portugal and others never change: a semi-professional club promoted to the first division stays semi-professional. By division: when a club joins a division (going up or down), it becomes professional if the division's reputation is at least the field below, and at least semi-professional by the second field. It only goes up; the original's demotions stay. It applies from the next promotion or relegation.
+Original: the game only changes a club's status (professional, semi-professional, amateur) through fixed rules in some countries at the season end (England, Scotland, Germany, Italy...), and an amateur club joining a division becomes semi-professional. Spain, Portugal and others never change: a semi-professional club promoted to the first division stays semi-professional. By division: when a club joins a division (going up or down), it becomes professional if the division's reputation is at least the field below, and at least semi-professional by the second field. It only goes up (demotions are the next option). It applies from the next promotion or relegation.
 
 Values: `original` (Original (fixed rules in some countries)), `league` (By division (joining a strong division)). Default: `original`.
 
@@ -490,6 +490,30 @@ Values: from 1 to 20 (whole number). Default: `9`.
 The division's lowest reputation (1 to 20) for an amateur club joining it to become at least semi-professional.
 
 Values: from 1 to 20 (whole number). Default: `5`.
+
+### Professional from club reputation — `professional_club_reputation`
+
+The club's own trigger: at each season turnover, a club with at least this reputation (0 to 10,000; Barcelona and Juventus 10,000, an average English third-tier club 4,000) turns professional, even without changing division. It only goes up. 0 turns it off.
+
+Values: from 0 to 10000 (whole number). Default: `0`.
+
+### Semi-professional from club reputation — `semi_professional_club_reputation`
+
+At each season turnover, an amateur club with at least this reputation (0 to 10,000) becomes semi-professional. 0 turns it off.
+
+Values: from 0 to 10000 (whole number). Default: `0`.
+
+### Clubs losing professional status — `professional_status_down`
+
+Original: some countries' fixed season-end rules also lower the status (Scotland, Belgium, Denmark: clubs dropping out of certain divisions become semi-professional). Never goes down: those demotions no longer apply; a club that turned professional stays so. By division: also without the original's demotions; a professional club that came from a division with at least the "Professional from division reputation" and is in a weaker one becomes semi-professional after the grace seasons. Club reputation, if on, comes after: a famous club stays professional.
+
+Values: `original` (Original (fixed rules in some countries)), `keep` (Never goes down), `league` (By division (dropping to a weak division)). Default: `original`.
+
+### Grace seasons in the weak division — `professional_status_grace`
+
+With demotion by division: how many full seasons a professional club spends in the weak division before becoming semi-professional (0 = at the first turnover after dropping). Counted from the club's league history.
+
+Values: from 0 to 50 (whole number). Default: `0`.
 
 ### Protect the young: under — `protect_young_unemployed`
 
