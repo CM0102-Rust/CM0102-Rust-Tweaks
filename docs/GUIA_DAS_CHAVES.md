@@ -590,6 +590,12 @@ Quantos cinzentos você pode efetivar por semana do jogo. Atingido o limite, o i
 
 Valores: de 0 a 50 (inteiro). Padrão: `0`.
 
+### O nível do efetivado — `grey_signing_level`
+
+Com que nível o efetivado sai. No nível do elenco (o padrão): o CA fica pelo menos no nível do clube, e o efetivado jovem de um clube grande sai titular pronto. Abaixo do nível pela idade: o CA sai numa fração do nível, 55% até os 16 anos e 5 pontos a mais por ano (17: 60%, 18: 65%, 21: 80%, 24: 95%), até 100% aos 25. O PA continua ao menos no nível do elenco, mais o espaço pela idade: o jovem chega como promessa, que pode chegar ao nível do time. O salário cai pela fração ao quadrado (17 anos: 36% do salário escolhido abaixo), e a reputação, que sai do CA, também.
+
+Valores: `squad` (No nível do elenco), `age` (Abaixo do nível pela idade (promessa)). Padrão: `squad`.
+
 ### Salário do efetivado (% da mediana do elenco) — `grey_signing_wage`
 
 O salário do efetivado, em % da mediana dos salários do seu elenco (sem os regens). 100 = o que o jogador do meio do seu elenco ganha. O padrão do jogo para um regen era alto demais num clube pequeno: no Friburguense, 250 contra 100 do elenco.

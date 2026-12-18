@@ -590,6 +590,12 @@ How many grey players you can make permanent per game week. Once the limit is re
 
 Values: from 0 to 50 (whole number). Default: `0`.
 
+### The level of a player made permanent — `grey_signing_level`
+
+What level a player made permanent comes out at. At the squad's level (the default): his CA is at least the club's level, and a young player made permanent at a big club comes out as a ready-made starter. Below the level by age: his CA is a fraction of the level, 55% up to 16 and 5 points more per year (17: 60%, 18: 65%, 21: 80%, 24: 95%), up to 100% at 25. His PA stays at least at the squad's level, plus the room for his age: a young player arrives as a prospect who can reach the team's level. His wage drops by the fraction squared (at 17: 36% of the wage chosen below), and so does his reputation, which comes from his CA.
+
+Values: `squad` (At the squad's level), `age` (Below the level by age (a prospect)). Default: `squad`.
+
 ### Wage of the player made permanent (% of the squad's median) — `grey_signing_wage`
 
 The wage of a player made permanent, in % of your squad's median wage (regens left out). 100 = what the middle player in your squad earns. The game's default for a regen was far too high at a small club: at Friburguense, 250 against the squad's 100.

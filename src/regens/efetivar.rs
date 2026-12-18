@@ -20,6 +20,11 @@ static mut SALARIO: i32 = 100;
 static mut APELIDO: bool = false;
 /// grey_signing_per_week: quantas efetivações por semana do jogo (0 = sem limite). Atingido, o item some do perfil.
 static mut POR_SEMANA: i32 = 0;
+/// grey_signing_level = age: o efetivado sai abaixo do nível do elenco pela idade (`fracao_da_idade`), e o salário pela
+/// fração ao quadrado; = squad (o padrão): no nível do elenco, como até a 1.13.
+static mut PELA_IDADE: bool = false;
+/// Teste sem cliques (`TWEAKS_GREY_SIGNING_TEST=N`): efetiva até N cinzentos do clube humano, na criação do próximo cinzento.
+static mut TESTE: i32 = 0;
 /// Os dias do jogo (ano × 365 + dia) das efetivações desta sessão. ponytail: não vai no save; depois de carregar, a
 /// semana recomeça.
 static mut FEITAS: Vec<i32> = Vec::new();
@@ -60,6 +65,7 @@ fn ler() {
                 "grey_players_names" => APELIDO = v == "nickname",
                 "grey_signing_wage" => SALARIO = v.parse().unwrap_or(100).clamp(10, 300),
                 "grey_signing_per_week" => POR_SEMANA = v.parse().unwrap_or(0).clamp(0, 50),
+                "grey_signing_level" => PELA_IDADE = v == "age",
                 _ => {}
             }
         }
@@ -242,6 +248,7 @@ unsafe fn efetivar(g: usize) -> Option<usize> {
     // (`CONTRACT_MANAGER::move_to_first_team` 0x4cc0b0). O gerente dos contratos é [0xae1050] (o vetor, [[0xae1050]]).
     let cm = d(0xae1050);
     let mediana = mediana_dos_salarios(cm, clube, p);
+    let fracao = if PELA_IDADE { fracao_da_idade(idade_de(p)) } else { 100 };
     if no_principal {
         let subir: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(0x4cc0b0usize);
         subir(cm, p, clube);
@@ -263,11 +270,15 @@ unsafe fn efetivar(g: usize) -> Option<usize> {
         // o salário: a assinatura do regen dá o padrão do jogo (250 no Friburguense, onde o elenco ganha 100); passa a ser
         // a mediana do elenco × grey_signing_wage %, com o mínimo do jogo (55)
         if let Some(m) = mediana {
-            core::ptr::write_unaligned((k + 0xc) as *mut i32, ((m as i64 * SALARIO as i64 / 100) as i32).max(55));
+            // com grey_signing_level = age, × a fração da idade ao quadrado (17 anos: 60% → 36% da mediana)
+            let s = m as i64 * SALARIO as i64 * fracao as i64 * fracao as i64 / 1_000_000;
+            core::ptr::write_unaligned((k + 0xc) as *mut i32, (s as i32).max(55));
         }
     }
-    registro::linha(&format!("grey signing\t{}\tperson {} made permanent at {} (CA {}, PA {}; from {})", crate::data_do_jogo(), d(p),
-        crate::nome(clube), w(ficha + 5), w(ficha + 7), if da_fila { "the regen queue" } else { "a dormant person" }));
+    let salario = if k != 0 { core::ptr::read_unaligned((k + 0xc) as *const i32) } else { 0 };
+    registro::linha(&format!("grey signing\t{}\tperson {} made permanent at {} (age {}, CA {}, PA {}, reputation {}, wage {}, squad median {}; from {})",
+        crate::data_do_jogo(), d(p), crate::nome(clube), idade_de(p), w(ficha + 5), w(ficha + 7), w(ficha + 9), salario, mediana.unwrap_or(0),
+        if da_fila { "the regen queue" } else { "a dormant person" }));
     Some(p)
 }
 
@@ -315,9 +326,11 @@ unsafe fn mediana_dos_salarios(cm: usize, clube: usize, fora: usize) -> Option<i
 unsafe fn nivelar(p: usize, ficha: usize, clube: usize) {
     let rep = w(clube + 0x80) as i32;
     let base = crate::cinzentos::nivel(clube).unwrap_or(0).max(rep * 16 / 1000 + 20);
-    let ca = (w(ficha + 5) as i32).max(base + sorteio(11) - 5).clamp(1, 200);
-    let nasc = w(p + 0x18) as i32;
-    let idade = if nasc > 1900 { w(0xae2c92) as i32 - nasc } else { *((p + 0x18) as *const u8) as i32 };
+    let mut ca = (w(ficha + 5) as i32).max(base + sorteio(11) - 5).clamp(1, 200);
+    let idade = idade_de(p);
+    if PELA_IDADE {
+        ca = (ca * fracao_da_idade(idade) / 100).max(1);
+    }
     let folga = match idade {
         ..=18 => 30 + sorteio(21),
         19..=21 => 15 + sorteio(21),
@@ -333,6 +346,24 @@ unsafe fn nivelar(p: usize, ficha: usize, clube: usize) {
     core::ptr::write_unaligned((ficha + 0xd) as *mut i16, 1);
 }
 
+/// A idade da pessoa: pelo ano de nascimento (+0x18) ou, sem ele, pela idade gravada no byte baixo.
+unsafe fn idade_de(p: usize) -> i32 {
+    let nasc = w(p + 0x18) as i32;
+    if nasc > 1900 { w(0xae2c92) as i32 - nasc } else { *((p + 0x18) as *const u8) as i32 }
+}
+
+/// grey_signing_level = age: a fração (%) do nível com que o efetivado sai, 5 pontos por ano a partir de 55 aos 16
+/// (17: 60, 18: 65, 21: 80, 24: 95) até 100 aos 25.
+fn fracao_da_idade(idade: i32) -> i32 {
+    (55 + 5 * (idade - 16)).clamp(55, 100)
+}
+
+#[cfg(test)]
+#[test]
+fn fracao_pela_idade() {
+    assert_eq!([15, 16, 17, 18, 21, 24, 25, 33].map(fracao_da_idade), [55, 55, 60, 65, 80, 95, 100, 100]);
+}
+
 static mut T_CINZENTO: usize = 0;
 
 /// { 0x90e0a0 } `create_virtual_player(clube, _, id da pessoa, id da ficha, ...)` (thiscall com 7 na pilha, ret 0x1c): o jogo sorteia
@@ -340,6 +371,15 @@ static mut T_CINZENTO: usize = 0;
 /// com o mesmo nome dele. Depois da original: se um jogador real do elenco tem o mesmo nome e sobrenome, novos nomes da
 /// nação do clube (+0x53; as mesmas rotinas da original, 0x539c60 e 0x53a1b0), até 10 tentativas.
 unsafe extern "thiscall" fn cinzento(this: usize, clube: usize, a2: usize, id: usize, a4: usize, a5: usize, a6: usize, a7: usize) {
+    if TESTE > 0 && LIGADO && clube != 0 && clube == times_humanos()[0] {
+        for k in 0..50 {
+            let g = d(clube + 0xd7 + 4 * k);
+            if TESTE > 0 && g != 0 && d(g) >= d(0xae2364) && vaga_no_humano(g).is_some() {
+                TESTE -= 1;
+                efetivar(g);
+            }
+        }
+    }
     let f: unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize) = core::mem::transmute(T_CINZENTO);
     f(this, clube, a2, id, a4, a5, a6, a7);
     if crate::cinzentos::MOLDE && clube >= 0x10000 && d(0xae23c4) != 0 {
@@ -403,10 +443,12 @@ pub(crate) unsafe fn instalar() {
         return registro::linha("grey signing: the profile click handler at 0x888260 differs from 3.9.68; off");
     };
     T_CLIQUE = t;
+    TESTE = std::env::var("TWEAKS_GREY_SIGNING_TEST").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
     DISPUTA_ANTES = da;
     LISTA_ANTES = li;
     crate::fornada::trocar_call(0x7acea2, disputa as *const () as usize);
     crate::fornada::trocar_call(0x7acf4f, lista as *const () as usize);
     crate::desviar(0x874a58, trecho_do_menu as *const () as usize);
-    registro::linha(&format!("grey signing: on (the human club's grey players get a Make permanent item: a real player on a {}-month contract at {}% of the squad's median wage; {} a week, 0 = no limit)", { MESES }, { SALARIO }, { POR_SEMANA }));
+    registro::linha(&format!("grey signing: on (the human club's grey players get a Make permanent item: a real player on a {}-month contract at {}% of the squad's median wage; {} a week, 0 = no limit; level: {})", { MESES }, { SALARIO }, { POR_SEMANA },
+        if PELA_IDADE { "by age, below the squad's" } else { "the squad's" }));
 }

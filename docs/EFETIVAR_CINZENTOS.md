@@ -78,6 +78,7 @@ Nação com menos de 20 apelidos fica só com nome e sobrenome de uma palavra. O
 | `grey_signing` | 0 (sem a linha) | 1 = o item Efetivar |
 | `grey_signing_months` | 12 | a duração do contrato do efetivado, em meses (1 a 60) |
 | `grey_signing_wage` | 100 | o salário do efetivado, em % da mediana do elenco sem os regens (10 a 300) |
+| `grey_signing_level` | squad | `age` = o efetivado sai abaixo do nível pela idade, como promessa (§6.2) |
 | `grey_signing_per_week` | 0 (sem limite) | 1.11, pedido do fórum (29/11): depois de N efetivações em 7 dias de jogo, o item some dos perfis até a mais antiga passar de 7 dias (0 a 50). A conta fica na memória: ao carregar um save, a semana recomeça |
 | `grey_players_names` | original | `nickname` = o apelido de uma palavra dos cinzentos |
 
@@ -90,6 +91,18 @@ Na seleção do técnico humano (com `manage_any_team = 1`), o efetivado fica se
 Relato do fórum (23/11): cinzentos de clube pequeno com atributos de divisão superior (um atacante 20 em finalização e desmarcação na Eerste Divisie). A causa é do jogo: a `create_virtual_player` (0x90e0a0) sorteia como molde qualquer natural da posição do banco (as primeiras 30.000 fichas), de qualquer nível, copia os 70 bytes e troca só o id, o número, o CA, o PA e as reputações. No original o CA despencava e escondia isso; com `grey_players = squad`, os atributos que não dependem do CA ficam os do molde.
 
 Com `grey_players_template = level` (só com `grey_players = squad`), depois da original o molde é trocado por um natural da mesma posição (o critério da original) com CA a até 8, 16 ou 32 do cinzento; os primeiros 15 bytes ficam. O sorteio é fixo pelo clube e pelo molde da original, então a mesma vaga recebe o mesmo molde. `original` (o padrão) é o jogo. Medido numa carreira de uma temporada: 1,8 milhão de cinzentos, todos com molde novo, a 4 de CA na mediana (95% a até 8). Na 1.9 entra no configurador, e o `tweaks.cfg` do pacote vem com `level` e com a surpresa em 2% (era 5%: por vaga, num elenco com 20 cinzentos saía um por elenco, e dois relatos do fórum acharam generoso).
+
+### 6.2 O efetivado jovem como promessa (`grey_signing_level = age`, desligado por padrão)
+
+Relato do fórum (17/12, Liverpool): os efetivados de 16 a 18 anos saíam fortes demais e pediam 40 a 60 mil por semana. A causa é nossa: o CA do efetivado fica pelo menos no nível do elenco (num clube grande, nível de titular), o PA ganha +30 a +50 por cima até os 18 anos, e o salário é a mediana do elenco.
+
+Com `grey_signing_level = age`:
+- o CA sai numa fração do que sairia, pela idade: 55% até os 16 anos, 5 pontos a mais por ano (17: 60%, 18: 65%, 21: 80%, 24: 95%), 100% dos 25 em diante;
+- o PA continua pelo menos o do cinzento (o nível do elenco), ou o novo CA mais o espaço pela idade, o que for maior: o jovem pode chegar ao nível do time;
+- o salário é a mediana × `grey_signing_wage` % × a fração ao quadrado (17 anos: 36%);
+- a reputação, que sai do CA pela conta do regen, cai junto.
+
+`squad` (o padrão, e sem a linha) é o de até a 1.13. Prova (18/12, 3.9.68, `Fornada.sav` da Olaria carregado escondido, `TWEAKS_GREY_SIGNING_TEST=3`, uma variável só dos testes que efetiva até 3 cinzentos do clube humano na criação do cinzento seguinte): os mesmos três garotos de 17 anos saíram com CA 83 a 89, PA 118 a 132 e salário 476 (a mediana) com `squad`, e com CA 47 a 53, PA 91 a 102 e salário 171 com `age`; reputação 1.537 a 1.626 contra 1.039 a 1.589. As duas carreiras pararam na data do save, como a de controle sem a variável: com esse save, o técnico não sai de férias pelo `TWEAKS_FERIAS`, e o jogo espera o Continuar. **Falta:** o pedido de renovação de um efetivado `age` num clube grande, no jogo.
 
 ## 7. As provas e o que falta
 

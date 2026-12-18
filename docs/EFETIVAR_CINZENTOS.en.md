@@ -78,6 +78,7 @@ A nation with fewer than 20 nicknames gets only one-word first and second names.
 | `grey_signing` | 0 (without the line) | 1 = the Make permanent item |
 | `grey_signing_months` | 12 | the signed player's contract length, in months (1 to 60) |
 | `grey_signing_wage` | 100 | the signed player's wage, in % of the squad's median without regens (10 to 300) |
+| `grey_signing_level` | squad | `age` = the player made permanent comes out below the level by his age, as a prospect (§6.2) |
 | `grey_signing_per_week` | 0 (no limit) | 1.11, forum request (11/29): after N signings within 7 game days, the item leaves the profiles until the oldest one is over 7 days old (0 to 50). The count is kept in memory: after loading a save, the week starts over |
 | `grey_players_names` | original | `nickname` = the grey players' one-word nickname |
 
@@ -90,6 +91,18 @@ At the human manager's national team (with `manage_any_team = 1`), the player ma
 Forum report (11/23): grey players at small clubs with attributes from a higher division (a striker with 20 finishing and off the ball in the Eerste Divisie). The cause is the game's: `create_virtual_player` (0x90e0a0) picks as template any natural of the position in the database (the first 30,000 records), at any level, copies the 70 bytes and changes only the id, the number, the CA, the PA and the reputations. In the original the CA plunged and hid this; with `grey_players = squad`, the attributes that don't depend on the CA stay the template's.
 
 With `grey_players_template = level` (only with `grey_players = squad`), after the original the template is swapped for a natural of the same position (the original's criterion) with CA within 8, 16 or 32 of the grey player's; the first 15 bytes stay. The draw is fixed by the club and the original's template, so the same place gets the same template. `original` (the default) is the game. Measured in a one-season career: 1.8 million grey players, all with a new template, 4 CA away at the median (95% within 8). In 1.9 it's in the configurator, and the package's `tweaks.cfg` comes with `level` and with the surprise at 2% (it was 5%: per place, a squad with 20 grey players got one, and two forum reports found it generous).
+
+### 6.2 The young player made permanent as a prospect (`grey_signing_level = age`, off by default)
+
+Forum report (12/17, Liverpool): players made permanent at 16 to 18 came out far too strong and asked for 40 to 60k a week. The cause is ours: his CA is at least the squad's level (at a big club, first-team level), his PA gets +30 to +50 on top up to 18, and his wage is the squad's median.
+
+With `grey_signing_level = age`:
+- his CA is a fraction of what it would be, by age: 55% up to 16, 5 points more per year (17: 60%, 18: 65%, 21: 80%, 24: 95%), 100% from 25;
+- his PA stays at least the grey player's (the squad's level), or the new CA plus the room for his age, whichever is higher: the young player can reach the team's level;
+- his wage is the median × `grey_signing_wage` % × the fraction squared (at 17: 36%);
+- his reputation, which comes from his CA by the regen's formula, drops with it.
+
+`squad` (the default, also without the line) is the behaviour up to 1.13. Proof (12/18, 3.9.68, Olaria's `Fornada.sav` loaded hidden, `TWEAKS_GREY_SIGNING_TEST=3`, a test-only variable that makes up to 3 of the human club's grey players permanent when the next grey player is created): the same three 17-year-olds came out with CA 83 to 89, PA 118 to 132 and wage 476 (the median) with `squad`, and with CA 47 to 53, PA 91 to 102 and wage 171 with `age`; reputation 1,537 to 1,626 against 1,039 to 1,589. Both careers stopped at the save's date, as did the control without the variable: with this save, `TWEAKS_FERIAS` doesn't send the manager on holiday, and the game waits for Continue. **Left:** the renewal demand of an `age` player at a big club, in the game.
 
 ## 7. Proofs and what's left
 

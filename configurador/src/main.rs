@@ -126,6 +126,7 @@ fn original_de(nome: &str) -> Option<&'static str> {
         "loan_list" => "any",
         "regen_ca_min" => "0",
         "grey_signing_per_week" => "0",
+        "grey_signing_level" => "squad",
         "free_development" => "original",
         "professional_status" => "original",
         "professional_league_reputation" => "9",
@@ -1445,7 +1446,7 @@ impl App {
         ui.label(RichText::new(self.t("Efetivar os cinzentos do seu clube", "Making your club's grey players permanent")).strong().size(15.0).color(VERDE()));
         self.controle(ui, "grey_signing", true);
         let efetivar = self.ligado("grey_signing");
-        for k in ["grey_signing_months", "grey_signing_wage", "grey_signing_per_week"] {
+        for k in ["grey_signing_level", "grey_signing_months", "grey_signing_wage", "grey_signing_per_week"] {
             self.controle(ui, k, efetivar);
         }
         ui.add_space(10.0);
